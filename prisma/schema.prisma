@@ -56,23 +56,38 @@ model PlatformUser {
 }
 
 model School {
-  id            String               @id @default(uuid()) @db.Uuid
-  name          String               @db.VarChar(150)
-  code          String               @unique @db.VarChar(40)
-  email         String?              @db.VarChar(150)
-  phone         String?              @db.VarChar(30)
-  address       String?
-  logoUrl       String?
-  website       String?
-  themeConfig   Json                 @default("{}")
-  status        SchoolStatus         @default(ACTIVE)
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
-  domains       SchoolDomain[]
-  users         SchoolUser[]
-  roles         Role[]
-  subscriptions SchoolSubscription[]
-  auditLogs     AuditLog[]
+  id                   String                  @id @default(uuid()) @db.Uuid
+  name                 String                  @db.VarChar(150)
+  officialName         String?                 @db.VarChar(180)
+  shortName            String?                 @db.VarChar(60)
+  code                 String                  @unique @db.VarChar(40)
+  slug                 String?                 @unique @db.VarChar(80)
+  registrationNo       String?                 @db.VarChar(80)
+  affiliationBoard     String?                 @db.VarChar(80)
+  affiliationNo        String?                 @db.VarChar(80)
+  category             String?                 @db.VarChar(60)
+  schoolType           String?                 @db.VarChar(60)
+  establishedYear      String?                 @db.VarChar(10)
+  description          String?
+  email                String?                 @db.VarChar(150)
+  phone                String?                 @db.VarChar(30)
+  address              String?
+  logoUrl              String?
+  faviconUrl           String?
+  loginIllustrationUrl String?
+  website              String?
+  themeConfig          Json                    @default("{}")
+  status               SchoolStatus            @default(ACTIVE)
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  domains              SchoolDomain[]
+  users                SchoolUser[]
+  roles                Role[]
+  subscriptions        SchoolSubscription[]
+  auditLogs            AuditLog[]
+  contact              SchoolContact?
+  addressDetail        SchoolAddress?
+  academicSettings     SchoolAcademicSettings?
 
   @@index([status])
   @@map("schools")
@@ -307,4 +322,60 @@ model SchoolClass {
 
   @@unique([schoolId, name, section])
   @@map("classes")
+}
+
+model SchoolContact {
+  id               String   @id @default(uuid()) @db.Uuid
+  schoolId         String   @unique @db.Uuid
+  officialEmail    String?  @db.VarChar(150)
+  admissionEmail   String?  @db.VarChar(150)
+  principalName    String?  @db.VarChar(120)
+  principalContact String?  @db.VarChar(30)
+  receptionContact String?  @db.VarChar(30)
+  supportEmail     String?  @db.VarChar(150)
+  emergencyContact String?  @db.VarChar(30)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  school           School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@map("school_contacts")
+}
+
+model SchoolAddress {
+  id          String   @id @default(uuid()) @db.Uuid
+  schoolId    String   @unique @db.Uuid
+  country     String   @default("India") @db.VarChar(80)
+  state       String?  @db.VarChar(80)
+  district    String?  @db.VarChar(80)
+  city        String?  @db.VarChar(80)
+  area        String?  @db.VarChar(120)
+  fullAddress String?
+  postalCode  String?  @db.VarChar(20)
+  latitude    String?  @db.VarChar(30)
+  longitude   String?  @db.VarChar(30)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  school      School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@map("school_addresses")
+}
+
+model SchoolAcademicSettings {
+  id             String    @id @default(uuid()) @db.Uuid
+  schoolId       String    @unique @db.Uuid
+  currentSession String    @default("2026-27") @db.VarChar(40)
+  sessionStart   DateTime? @db.Date
+  sessionEnd     DateTime? @db.Date
+  workingDays    Json      @default("[\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\",\"Sat\"]")
+  openingTime    String?   @default("08:00") @db.VarChar(20)
+  closingTime    String?   @default("14:00") @db.VarChar(20)
+  language       String    @default("English") @db.VarChar(40)
+  timezone       String    @default("Asia/Kolkata") @db.VarChar(60)
+  dateFormat     String    @default("DD/MM/YYYY") @db.VarChar(30)
+  currency       String    @default("INR") @db.VarChar(15)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  school         School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@map("school_academic_settings")
 }

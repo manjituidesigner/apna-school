@@ -124,4 +124,10 @@ Every school has:
   1. Added foundational dashboard tables (`academic_sessions`, `classes`, `attendance_records`, `fee_payments`, `school_events`, `leave_requests`, `activity_logs`) in `migrate.js` + Prisma models.
   2. Built `backend/src/routes/dashboard.routes.js` (`/api/v1/school/dashboard/*`: `overview`, `attendance`, `student-distribution`, `fee-summary`, `activities`, `upcoming-events`, `pending-approvals`, `quick-actions`) with strict tenant isolation (`req.user.school_id`) and real PostgreSQL queries (0/empty when no data).
   3. Upgraded `AppShell.tsx` (expandable sidebar groups, academic session badge, mobile slide-out drawer, white-label school branding) and `DashboardScreen.tsx` (TanStack Query, 8 real KPIs, Attendance, Distribution, Fee Summary, Quick Actions, Activities, Events, Approvals, Loading/Empty/Error states).
-- **Current Phase:** **Phase 2 — Screen 02 (School Super Admin Dashboard)** Complete & Synced. Ready for **NEXT** (School Profile & Branding setup).
+
+### Entry 10 — Prompt 05: Screen 03 School Profile & Branding Management (2026-12-04)
+- **Conclusion:**
+  1. Extended `schools`, `school_contacts`, `school_addresses`, `school_academic_settings`, and `school_domains` in `migrate.js` + `prisma/schema.prisma`.
+  2. Built `backend/src/routes/schoolProfile.routes.js` (`/api/v1/school/profile`, `/profile/logo`, `/profile/branding`, `/profile/contact`, `/profile/address`, `/profile/academic-settings`, `/profile/preview`, `/domains`, `/domains/slug/check`, `/domains/slug`) with strict tenant isolation.
+  3. Built 7-tab `SchoolProfileScreen.tsx` (General, Branding/Logo/Hex Colors, Contact, India Address, Academic Settings, Domain/Slug, Live Brand Preview) synced with `ThemeContext`.
+- **Current Phase:** **Phase 2 — Screen 03 (School Profile & Branding)** Complete & Synced. Wait for user to say **NEXT**.

@@ -18,8 +18,8 @@ import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RolesScreen } from './src/screens/RolesScreen';
+import { SchoolProfileScreen } from './src/screens/SchoolProfileScreen';
 import { SchoolsScreen } from './src/screens/SchoolsScreen';
-import { ThemeSettingsScreen } from './src/screens/ThemeSettingsScreen';
 import { UsersScreen } from './src/screens/UsersScreen';
 import { SPACING, TYPOGRAPHY } from './src/theme/tokens';
 
@@ -52,7 +52,7 @@ function MainApp() {
     return <LoginScreen />;
   }
 
-  const implementedTabs: AppTab[] = ['home', 'schools', 'roles', 'users', 'theme'];
+  const implementedTabs: AppTab[] = ['home', 'schools', 'roles', 'users', 'theme', 'setup'];
   const isComingSoon = !implementedTabs.includes(activeTab);
 
   return (
@@ -62,7 +62,7 @@ function MainApp() {
         {activeTab === 'schools' && <SchoolsScreen />}
         {activeTab === 'roles' && <RolesScreen />}
         {activeTab === 'users' && <UsersScreen />}
-        {activeTab === 'theme' && <ThemeSettingsScreen />}
+        {(activeTab === 'theme' || activeTab === 'setup') && <SchoolProfileScreen />}
         {isComingSoon ? (
           <Card>
             <EmptyState

@@ -15,6 +15,7 @@ const schoolsRoutes = require('./routes/schools.routes');
 const rolesRoutes = require('./routes/roles.routes');
 const usersRoutes = require('./routes/users.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
+const schoolProfileRoutes = require('./routes/schoolProfile.routes');
 
 const app = express();
 
@@ -75,6 +76,7 @@ v1Router.use('/schools', schoolsRoutes);
 v1Router.use('/roles', rolesRoutes);
 v1Router.use('/users', usersRoutes);
 v1Router.use('/school/dashboard', dashboardRoutes);
+v1Router.use('/school', schoolProfileRoutes);
 
 app.use('/api/v1', v1Router);
 
@@ -85,6 +87,7 @@ app.use('/api/schools', schoolsRoutes);
 app.use('/api/roles', rolesRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/school/dashboard', dashboardRoutes);
+app.use('/api/school', schoolProfileRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

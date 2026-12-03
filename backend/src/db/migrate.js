@@ -17,6 +17,20 @@ CREATE TABLE IF NOT EXISTS schools (
 );
 
 ALTER TABLE schools ADD COLUMN IF NOT EXISTS theme_config JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS official_name VARCHAR(180);
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS short_name VARCHAR(60);
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS slug VARCHAR(80) UNIQUE;
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS registration_no VARCHAR(80);
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS affiliation_board VARCHAR(80);
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS affiliation_no VARCHAR(80);
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS category VARCHAR(60);
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS school_type VARCHAR(60);
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS established_year VARCHAR(10);
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS website VARCHAR(200);
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS logo_url TEXT;
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS favicon_url TEXT;
+ALTER TABLE schools ADD COLUMN IF NOT EXISTS login_illustration_url TEXT;
 
 CREATE TABLE IF NOT EXISTS roles (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -197,6 +211,63 @@ CREATE TABLE IF NOT EXISTS activity_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_activity_school_created ON activity_logs(school_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS school_contacts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  official_email VARCHAR(150),
+  admission_email VARCHAR(150),
+  principal_name VARCHAR(120),
+  principal_contact VARCHAR(30),
+  reception_contact VARCHAR(30),
+  support_email VARCHAR(150),
+  emergency_contact VARCHAR(30),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_addresses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  country VARCHAR(80) NOT NULL DEFAULT 'India',
+  state VARCHAR(80),
+  district VARCHAR(80),
+  city VARCHAR(80),
+  area VARCHAR(120),
+  full_address TEXT,
+  postal_code VARCHAR(20),
+  latitude VARCHAR(30),
+  longitude VARCHAR(30),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_academic_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  current_session VARCHAR(40) NOT NULL DEFAULT '2026-27',
+  session_start DATE,
+  session_end DATE,
+  working_days JSONB NOT NULL DEFAULT '["Mon","Tue","Wed","Thu","Fri","Sat"]'::jsonb,
+  opening_time VARCHAR(20) DEFAULT '08:00',
+  closing_time VARCHAR(20) DEFAULT '14:00',
+  language VARCHAR(40) NOT NULL DEFAULT 'English',
+  timezone VARCHAR(60) NOT NULL DEFAULT 'Asia/Kolkata',
+  date_format VARCHAR(30) NOT NULL DEFAULT 'DD/MM/YYYY',
+  currency VARCHAR(15) NOT NULL DEFAULT 'INR',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_domains (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  domain VARCHAR(255) NOT NULL UNIQUE,
+  is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+  is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 async function migrate() {
