@@ -142,4 +142,10 @@ Every school has:
   1. Extended `classes` (`code`, `display_order`, `educational_level`, `default_capacity`, `status`) and added `class_sections` & `class_teacher_assignments` in `migrate.js` + `prisma/schema.prisma`.
   2. Built `backend/src/routes/classes.routes.js` covering all Class, Section, Bulk Section Creation, Bulk Status, and Class Teacher Assignment endpoints with transaction safety and tenant isolation.
   3. Built `ClassesSectionsScreen.tsx` (6 real KPIs, Level filters, Visual Class Cards with Capacity Progress Bars, Class/Section Modals, Bulk Section Modal, Teacher Assignment Search, and 4-tab Section Details) and wired into `AppShell` & `App.tsx`.
-- **Current Phase:** **Phase 3 — Screen 05 (Classes & Sections)** Complete & Synced. Wait for user to say **NEXT**.
+
+### Entry 13 — Prompt 08: Screen 06 Subject Management & Teacher Allocation (2026-12-04)
+- **Conclusion:**
+  1. Added `subjects`, `class_subjects`, and `subject_teacher_assignments` in `migrate.js` + `prisma/schema.prisma` (`Subject`, `ClassSubject`, `SubjectTeacherAssignment`).
+  2. Built `backend/src/routes/subjects.routes.js` (`/api/v1/school/subjects/*`, `/classes/:classId/subjects`, `/class-subjects/:id`, `/subjects/bulk-allocation`, `/subjects/:id/teachers`, `/subject-teacher-assignments/:id`).
+  3. Built `SubjectsScreen.tsx` (6 real KPIs, Category/Type filters, responsive `DataTable`, Create/Edit Subject modal, Bulk Class Allocation modal, 4-tab Subject Details & Teacher Assignment) and wired into `AppShell` & `App.tsx`.
+- **Current Phase:** **Phase 3 — Screen 06 (Subjects)** Complete & Synced. Ready for **NEXT** (Department Management).

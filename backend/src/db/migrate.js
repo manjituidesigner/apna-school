@@ -217,6 +217,61 @@ CREATE TABLE IF NOT EXISTS class_teacher_assignments (
 
 CREATE INDEX IF NOT EXISTS idx_teacher_assign_section ON class_teacher_assignments(section_id, is_current);
 
+CREATE TABLE IF NOT EXISTS subjects (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL,
+  code VARCHAR(40),
+  description TEXT,
+  category VARCHAR(40) NOT NULL DEFAULT 'GENERAL',
+  type VARCHAR(30) NOT NULL DEFAULT 'COMPULSORY',
+  icon VARCHAR(40) DEFAULT 'BookOpen',
+  colour VARCHAR(20) DEFAULT '#2563EB',
+  default_max_marks INT DEFAULT 100,
+  default_passing_marks INT DEFAULT 33,
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INACTIVE', 'ARCHIVED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subjects_school_code
+  ON subjects (school_id, LOWER(code))
+  WHERE code IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS class_subjects (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  section_id UUID REFERENCES class_sections(id) ON DELETE CASCADE,
+  subject_id UUID NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  subject_type VARCHAR(30) NOT NULL DEFAULT 'COMPULSORY',
+  maximum_marks INT NOT NULL DEFAULT 100,
+  passing_marks INT NOT NULL DEFAULT 33,
+  weekly_periods INT NOT NULL DEFAULT 5,
+  display_order INT NOT NULL DEFAULT 1,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_class_subjects_class ON class_subjects(school_id, class_id);
+
+CREATE TABLE IF NOT EXISTS subject_teacher_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  class_subject_id UUID NOT NULL REFERENCES class_subjects(id) ON DELETE CASCADE,
+  teacher_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INACTIVE')),
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subject_teacher_unique
+  ON subject_teacher_assignments (class_subject_id, teacher_id)
+  WHERE status = 'ACTIVE';
+
 CREATE TABLE IF NOT EXISTS attendance_records (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,

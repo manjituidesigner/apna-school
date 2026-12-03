@@ -393,6 +393,64 @@ model ClassTeacherAssignment {
   @@map("class_teacher_assignments")
 }
 
+model Subject {
+  id                  String         @id @default(uuid()) @db.Uuid
+  schoolId            String         @db.Uuid
+  name                String         @db.VarChar(100)
+  code                String?        @db.VarChar(40)
+  description         String?
+  category            String         @default("GENERAL") @db.VarChar(40)
+  type                String         @default("COMPULSORY") @db.VarChar(30)
+  icon                String?        @default("BookOpen") @db.VarChar(40)
+  colour              String?        @default("#2563EB") @db.VarChar(20)
+  defaultMaxMarks     Int?           @default(100)
+  defaultPassingMarks Int?           @default(33)
+  status              String         @default("ACTIVE") @db.VarChar(20)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  classSubjects       ClassSubject[]
+
+  @@index([schoolId, status])
+  @@map("subjects")
+}
+
+model ClassSubject {
+  id                 String                     @id @default(uuid()) @db.Uuid
+  schoolId           String                     @db.Uuid
+  academicSessionId  String?                    @db.Uuid
+  classId            String                     @db.Uuid
+  sectionId          String?                    @db.Uuid
+  subjectId          String                     @db.Uuid
+  subjectType        String                     @default("COMPULSORY") @db.VarChar(30)
+  maximumMarks       Int                        @default(100)
+  passingMarks       Int                        @default(33)
+  weeklyPeriods      Int                        @default(5)
+  displayOrder       Int                        @default(1)
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  subject            Subject                    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacherAssignments SubjectTeacherAssignment[]
+
+  @@index([schoolId, classId])
+  @@map("class_subjects")
+}
+
+model SubjectTeacherAssignment {
+  id                String       @id @default(uuid()) @db.Uuid
+  schoolId          String       @db.Uuid
+  academicSessionId String?      @db.Uuid
+  classSubjectId    String       @db.Uuid
+  teacherId         String       @db.Uuid
+  status            String       @default("ACTIVE") @db.VarChar(20)
+  assignedAt        DateTime     @default(now())
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  classSubject      ClassSubject @relation(fields: [classSubjectId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId, teacherId])
+  @@map("subject_teacher_assignments")
+}
+
 model SchoolContact {
   id               String   @id @default(uuid()) @db.Uuid
   schoolId         String   @unique @db.Uuid

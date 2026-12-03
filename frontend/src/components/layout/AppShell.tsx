@@ -42,6 +42,7 @@ export type AppTab =
   | 'schools'
   | 'sessions'
   | 'classes'
+  | 'subjects'
   | 'roles'
   | 'users'
   | 'theme'
@@ -146,6 +147,12 @@ export function AppShell({
           key: 'classes',
           label: 'Classes & Sections',
           icon: (c, s) => <BookOpen size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('students:read')),
+        },
+        {
+          key: 'subjects',
+          label: 'Subjects',
+          icon: (c, s) => <ClipboardList size={s} color={c} strokeWidth={1.9} />,
           visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('students:read')),
         },
       ],
