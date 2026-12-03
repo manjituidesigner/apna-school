@@ -169,10 +169,17 @@ router.post('/verify-otp', async (req, res) => {
       `SELECT id, name, code, theme_config, is_active FROM schools WHERE UPPER(code) = UPPER($1) LIMIT 1`,
       [targetCode]
     );
-    if (schoolRes.rows.length === 0) {
+    if (schoolRes.rows.length > 0) {
+      school = schoolRes.rows[0];
+    } else if (payload.userType === 'SCHOOL_SUPER_ADMIN') {
+      const createdSchool = await query(
+        `INSERT INTO schools (name, code) VALUES ($1, UPPER($2)) RETURNING id, name, code, theme_config, is_active`,
+        [targetCode, targetCode]
+      );
+      school = createdSchool.rows[0];
+    } else {
       return res.status(404).json({ message: `School not found for code: ${targetCode}` });
     }
-    school = schoolRes.rows[0];
   }
 
   let targetRole;
