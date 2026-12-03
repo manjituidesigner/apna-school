@@ -15,6 +15,7 @@ import { Button, Card, EmptyState, ModalDialog, ToastProvider } from './src/comp
 import { CheckCircle2, Sparkles } from 'lucide-react-native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
+import { AcademicSessionsScreen } from './src/screens/AcademicSessionsScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RolesScreen } from './src/screens/RolesScreen';
@@ -52,7 +53,7 @@ function MainApp() {
     return <LoginScreen />;
   }
 
-  const implementedTabs: AppTab[] = ['home', 'schools', 'roles', 'users', 'theme', 'setup'];
+  const implementedTabs: AppTab[] = ['home', 'schools', 'sessions', 'roles', 'users', 'theme', 'setup'];
   const isComingSoon = !implementedTabs.includes(activeTab);
 
   return (
@@ -60,6 +61,7 @@ function MainApp() {
       <AppShell activeTab={activeTab} onSelectTab={setActiveTab}>
         {activeTab === 'home' && <DashboardScreen onNavigate={setActiveTab} />}
         {activeTab === 'schools' && <SchoolsScreen />}
+        {activeTab === 'sessions' && <AcademicSessionsScreen />}
         {activeTab === 'roles' && <RolesScreen />}
         {activeTab === 'users' && <UsersScreen />}
         {(activeTab === 'theme' || activeTab === 'setup') && <SchoolProfileScreen />}

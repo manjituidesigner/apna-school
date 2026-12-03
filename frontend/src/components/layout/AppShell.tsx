@@ -40,6 +40,7 @@ import { Avatar } from '../ui';
 export type AppTab =
   | 'home'
   | 'schools'
+  | 'sessions'
   | 'roles'
   | 'users'
   | 'theme'
@@ -132,6 +133,12 @@ export function AppShell({
           key: 'setup',
           label: 'School Setup',
           icon: (c, s) => <Settings size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('roles:manage')),
+        },
+        {
+          key: 'sessions',
+          label: 'Academic Sessions',
+          icon: (c, s) => <Calendar size={s} color={c} strokeWidth={1.9} />,
           visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('roles:manage')),
         },
       ],

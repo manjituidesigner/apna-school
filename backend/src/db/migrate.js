@@ -130,13 +130,32 @@ CREATE TABLE IF NOT EXISTS academic_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
   name VARCHAR(50) NOT NULL,
+  code VARCHAR(40),
   is_current BOOLEAN NOT NULL DEFAULT FALSE,
+  status VARCHAR(20) NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'UPCOMING', 'ACTIVE', 'COMPLETED', 'ARCHIVED')),
   start_date DATE,
   end_date DATE,
+  admission_start_date DATE,
+  admission_end_date DATE,
+  description TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (school_id, name)
 );
+
+ALTER TABLE academic_sessions ADD COLUMN IF NOT EXISTS code VARCHAR(40);
+ALTER TABLE academic_sessions ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'DRAFT';
+ALTER TABLE academic_sessions ADD COLUMN IF NOT EXISTS admission_start_date DATE;
+ALTER TABLE academic_sessions ADD COLUMN IF NOT EXISTS admission_end_date DATE;
+ALTER TABLE academic_sessions ADD COLUMN IF NOT EXISTS description TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_academic_sessions_school_code
+  ON academic_sessions (school_id, code)
+  WHERE code IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_academic_sessions_one_active
+  ON academic_sessions (school_id)
+  WHERE status = 'ACTIVE';
 
 CREATE TABLE IF NOT EXISTS classes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

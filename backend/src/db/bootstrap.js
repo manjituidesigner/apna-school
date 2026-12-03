@@ -13,7 +13,7 @@ async function ensureDatabaseReady() {
     try {
       await query(`SELECT otp_hash FROM otp_verifications LIMIT 1`);
       await query(`SELECT 1 FROM refresh_tokens LIMIT 1`);
-      await query(`SELECT 1 FROM academic_sessions LIMIT 1`);
+      await query(`SELECT admission_start_date FROM academic_sessions LIMIT 1`);
       await query(`SELECT 1 FROM activity_logs LIMIT 1`);
       await query(`SELECT 1 FROM school_contacts LIMIT 1`);
       await query(`SELECT official_name FROM schools LIMIT 1`);

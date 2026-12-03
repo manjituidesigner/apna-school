@@ -130,4 +130,10 @@ Every school has:
   1. Extended `schools`, `school_contacts`, `school_addresses`, `school_academic_settings`, and `school_domains` in `migrate.js` + `prisma/schema.prisma`.
   2. Built `backend/src/routes/schoolProfile.routes.js` (`/api/v1/school/profile`, `/profile/logo`, `/profile/branding`, `/profile/contact`, `/profile/address`, `/profile/academic-settings`, `/profile/preview`, `/domains`, `/domains/slug/check`, `/domains/slug`) with strict tenant isolation.
   3. Built 7-tab `SchoolProfileScreen.tsx` (General, Branding/Logo/Hex Colors, Contact, India Address, Academic Settings, Domain/Slug, Live Brand Preview) synced with `ThemeContext`.
-- **Current Phase:** **Phase 2 — Screen 03 (School Profile & Branding)** Complete & Synced. Wait for user to say **NEXT**.
+
+### Entry 11 — Prompt 06: Screen 04 Academic Session Management (2026-12-04)
+- **Conclusion:**
+  1. Extended `academic_sessions` with `code`, `status` (`DRAFT|UPCOMING|ACTIVE|COMPLETED|ARCHIVED`), `admission_start_date`, `admission_end_date`, `description`, and a partial unique index enforcing one `ACTIVE` session per school.
+  2. Built `backend/src/routes/academicSessions.routes.js` (`/api/v1/school/academic-sessions/*`) with date/overlap validation, transaction-safe activation (`PATCH /:id/activate`), archive, summary, and audit logging.
+  3. Built `AcademicSessionsScreen.tsx` (4 real KPIs, Search/Status filters, responsive `DataTable`, Create/Edit modal with auto-suggested session name, Set Active confirmation dialog, and Session Details + Timeline) and wired into `AppShell` & `App.tsx`.
+- **Current Phase:** **Phase 2 — Screen 04 (Academic Sessions)** Complete & Synced. Wait for user to say **NEXT**.
