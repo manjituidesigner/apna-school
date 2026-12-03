@@ -1,6 +1,6 @@
 import { ThemeColors } from '../constants/theme';
 
-export type UserType = 'SUPER_ADMIN' | 'SCHOOL_SUPER_ADMIN' | 'PARENT' | 'STAFF';
+export type UserType = 'SUPER_ADMIN' | 'SCHOOL_SUPER_ADMIN' | 'PARENT' | 'STAFF' | 'STUDENT';
 
 export interface RoleInfo {
   id: string;

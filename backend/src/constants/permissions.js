@@ -15,6 +15,7 @@ const SYSTEM_ROLE_SLUGS = {
   SUPER_ADMIN: 'super-admin',
   SCHOOL_SUPER_ADMIN: 'school-super-admin',
   PARENT: 'parent',
+  STUDENT: 'student',
 };
 
 module.exports = {

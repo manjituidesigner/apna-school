@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,10 +11,13 @@ import {
   View,
 } from 'react-native';
 import {
+  BriefcaseBusiness,
   Building2,
+  GraduationCap,
   KeyRound,
   Palette,
   Phone,
+  School,
   ShieldCheck,
   Sparkles,
   Users,
@@ -25,11 +28,36 @@ import { useResponsive } from '../hooks/useResponsive';
 import { FONT_FAMILY, RADIUS, SHADOWS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 import { UserType } from '../types/auth';
 
-const USER_TYPE_OPTIONS: { value: UserType; label: string }[] = [
-  { value: 'PARENT', label: 'Parent' },
-  { value: 'SCHOOL_SUPER_ADMIN', label: 'School Admin' },
-  { value: 'STAFF', label: 'Staff / Teacher' },
-  { value: 'SUPER_ADMIN', label: 'Super Admin' },
+const USER_TYPE_OPTIONS: {
+  value: UserType;
+  label: string;
+  renderIcon: (color: string) => React.ReactNode;
+}[] = [
+  {
+    value: 'SUPER_ADMIN',
+    label: 'Platform Super Admin',
+    renderIcon: (color) => <ShieldCheck size={15} color={color} strokeWidth={1.9} />,
+  },
+  {
+    value: 'SCHOOL_SUPER_ADMIN',
+    label: 'School Super Admin',
+    renderIcon: (color) => <School size={15} color={color} strokeWidth={1.9} />,
+  },
+  {
+    value: 'STAFF',
+    label: 'School Staff',
+    renderIcon: (color) => <BriefcaseBusiness size={15} color={color} strokeWidth={1.9} />,
+  },
+  {
+    value: 'PARENT',
+    label: 'Parent',
+    renderIcon: (color) => <Users size={15} color={color} strokeWidth={1.9} />,
+  },
+  {
+    value: 'STUDENT',
+    label: 'Student',
+    renderIcon: (color) => <GraduationCap size={15} color={color} strokeWidth={1.9} />,
+  },
 ];
 
 export function LoginScreen() {
@@ -45,9 +73,11 @@ export function LoginScreen() {
   const [userType, setUserType] = useState<UserType>('PARENT');
   const [schoolCode, setSchoolCode] = useState('DEMO01');
   const [otp, setOtp] = useState('');
+  const [challengeId, setChallengeId] = useState<string | undefined>(undefined);
   const [fullName, setFullName] = useState('');
   const [isNewUser, setIsNewUser] = useState(false);
   const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
 
   // Password login fields
   const [identifier, setIdentifier] = useState('');
@@ -56,11 +86,19 @@ export function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
   async function handleSendOtp() {
     setError(null);
     const cleaned = phone.trim().replace(/\s+/g, '');
-    if (cleaned.length < 10) {
-      setError('Please enter a valid 10-digit mobile number');
+    if (!/^[6-9]\d{9}$/.test(cleaned) && cleaned.length < 10) {
+      setError('Please enter a valid 10-digit Indian mobile number');
       return;
     }
     if (authMode === 'register' && fullName.trim().length < 2) {
@@ -69,9 +107,11 @@ export function LoginScreen() {
     }
     setLoading(true);
     try {
-      const res = await sendOtp(cleaned);
+      const res = await sendOtp(cleaned, userType);
+      setChallengeId(res.challengeId);
       setIsNewUser(authMode === 'register' ? true : res.isNewUser);
       setDevOtp(res.devOtp || null);
+      setCooldown(res.resendCooldownSeconds ?? 30);
       setOtpStep('verify');
     } catch (err: any) {
       setError(err?.message || 'Could not send OTP');
@@ -93,6 +133,7 @@ export function LoginScreen() {
     setLoading(true);
     try {
       await verifyOtp({
+        challengeId,
         phone: phone.trim().replace(/\s+/g, ''),
         otp: otp.trim(),
         fullName: isNewUser ? fullName.trim() : undefined,
@@ -132,24 +173,29 @@ export function LoginScreen() {
           <View style={[styles.logoBadge, { backgroundColor: theme.primary }]}>
             <Text style={[styles.logoText, { color: theme.buttonText }]}>AS</Text>
           </View>
-          <Text style={[TYPOGRAPHY.pageHeading, { color: theme.text }]}>Apna-School</Text>
-          <Text style={[TYPOGRAPHY.subheading, { color: theme.textMuted, marginTop: 4 }]}>
-            Mobile Login & Instant Registration
+          <Text style={[TYPOGRAPHY.pageHeading, { color: theme.text, textAlign: 'center' }]}>
+            Welcome to Apna-School
+          </Text>
+          <Text
+            style={[
+              TYPOGRAPHY.subheading,
+              { color: theme.textMuted, marginTop: 4, textAlign: 'center' },
+            ]}
+          >
+            Your complete school management platform
           </Text>
         </View>
       ) : (
         <View style={styles.desktopFormHeader}>
           <Text style={[TYPOGRAPHY.pageHeading, { color: theme.text }]}>
-            {authMode === 'otp'
-              ? otpStep === 'phone'
-                ? 'Sign in or Register with Mobile'
-                : 'Verify OTP'
-              : 'Password Sign In'}
+            {authMode === 'register'
+              ? 'Create Your Account'
+              : otpStep === 'verify'
+              ? 'Verify OTP'
+              : 'Welcome to Apna-School'}
           </Text>
           <Text style={[TYPOGRAPHY.subheading, { color: theme.textMuted, marginTop: 6 }]}>
-            {authMode === 'otp'
-              ? 'Enter your mobile number to continue. New users are registered automatically.'
-              : 'Sign in using your email/phone and password.'}
+            Your complete school management platform
           </Text>
         </View>
       )}
@@ -253,24 +299,26 @@ export function LoginScreen() {
                   },
                 ]}
               >
-                <Phone size={18} color={theme.textMuted} />
+                <View style={[styles.countryBadge, { borderRightColor: theme.border }]}>
+                  <Text style={[styles.countryText, { color: theme.text }]}>+91</Text>
+                </View>
+                <Phone size={16} color={theme.textMuted} />
                 <TextInput
                   style={[styles.inputInner, { color: theme.text }]}
-                  placeholder="Enter 10-digit mobile number"
+                  placeholder="10-digit mobile number"
                   placeholderTextColor={theme.textMuted}
-                  keyboardType="phone-pad"
-                  maxLength={15}
+                  keyboardType="number-pad"
+                  maxLength={10}
                   value={phone}
                   onChangeText={setPhone}
                 />
               </View>
 
-              <Text style={[styles.label, { color: theme.text }]}>
-                Account Type (for Testing)
-              </Text>
+              <Text style={[styles.label, { color: theme.text }]}>Select User Type</Text>
               <View style={styles.chipWrap}>
                 {USER_TYPE_OPTIONS.map((opt) => {
                   const active = userType === opt.value;
+                  const iconColor = active ? theme.primaryDark : theme.textMuted;
                   return (
                     <Pressable
                       key={opt.value}
@@ -283,12 +331,8 @@ export function LoginScreen() {
                       ]}
                       onPress={() => setUserType(opt.value)}
                     >
-                      <Text
-                        style={[
-                          styles.typeChipText,
-                          { color: active ? theme.primaryDark : theme.textMuted },
-                        ]}
-                      >
+                      {opt.renderIcon(iconColor)}
+                      <Text style={[styles.typeChipText, { color: iconColor }]}>
                         {opt.label}
                       </Text>
                     </Pressable>
@@ -330,7 +374,7 @@ export function LoginScreen() {
                   <ActivityIndicator color={theme.buttonText} />
                 ) : (
                   <Text style={[styles.primaryBtnText, { color: theme.buttonText }]}>
-                    {authMode === 'register' ? 'Register & Get OTP' : 'Send OTP'}
+                    {authMode === 'register' ? 'Register & Get OTP' : 'Continue'}
                   </Text>
                 )}
               </Pressable>
@@ -431,18 +475,30 @@ export function LoginScreen() {
                 )}
               </Pressable>
 
-              <Pressable
-                style={styles.backLink}
-                onPress={() => {
-                  setOtpStep('phone');
-                  setOtp('');
-                  setError(null);
-                }}
-              >
-                <Text style={[styles.backLinkText, { color: theme.primary }]}>
-                  ← Change Mobile Number
-                </Text>
-              </Pressable>
+              <View style={styles.otpActionRow}>
+                <Pressable
+                  onPress={() => {
+                    setOtpStep('phone');
+                    setOtp('');
+                    setError(null);
+                  }}
+                >
+                  <Text style={[styles.backLinkText, { color: theme.textMuted }]}>
+                    ← Change Number
+                  </Text>
+                </Pressable>
+
+                <Pressable onPress={handleSendOtp} disabled={cooldown > 0 || loading}>
+                  <Text
+                    style={[
+                      styles.backLinkText,
+                      { color: cooldown > 0 ? theme.textMuted : theme.primary },
+                    ]}
+                  >
+                    {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
+                  </Text>
+                </Pressable>
+              </View>
             </>
           )
         ) : (
@@ -522,7 +578,7 @@ export function LoginScreen() {
             onPress={() => fillDemo('principal@demo.com', 'School@123')}
           >
             <Text style={[styles.demoChipText, { color: theme.primaryDark }]}>
-              School Super Admin
+              School Admin
             </Text>
           </Pressable>
           <Pressable
@@ -537,8 +593,18 @@ export function LoginScreen() {
           >
             <Text style={[styles.demoChipText, { color: theme.primaryDark }]}>Parent</Text>
           </Pressable>
+          <Pressable
+            style={[styles.demoChip, { backgroundColor: theme.primaryLight }]}
+            onPress={() => fillDemo('student@demo.com', 'Demo@123')}
+          >
+            <Text style={[styles.demoChipText, { color: theme.primaryDark }]}>Student</Text>
+          </Pressable>
         </View>
       </View>
+
+      <Text style={[styles.footerText, { color: theme.textMuted }]}>
+        Terms &amp; Conditions • Privacy Policy • v1.0.0
+      </Text>
     </View>
   );
 
@@ -593,7 +659,7 @@ export function LoginScreen() {
                 </View>
                 <View style={styles.featureItem}>
                   <ShieldCheck size={18} color="#34D399" />
-                  <Text style={styles.featureText}>Dynamic Custom Roles & Permissions</Text>
+                  <Text style={styles.featureText}>Dynamic Custom Roles &amp; Permissions</Text>
                 </View>
                 <View style={styles.featureItem}>
                   <Palette size={18} color="#C084FC" />
@@ -601,7 +667,7 @@ export function LoginScreen() {
                 </View>
                 <View style={styles.featureItem}>
                   <Users size={18} color="#FBBF24" />
-                  <Text style={styles.featureText}>Real-Time Parent & Teacher Portal</Text>
+                  <Text style={styles.featureText}>Real-Time Parent &amp; Teacher Portal</Text>
                 </View>
               </View>
             </View>
@@ -726,7 +792,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   formWrapperDesktop: {
-    maxWidth: 450,
+    maxWidth: 460,
   },
   desktopFormHeader: {
     marginBottom: SPACING.lg,
@@ -766,7 +832,7 @@ const styles = StyleSheet.create({
   },
   tabText: {
     fontFamily: FONT_FAMILY.semiBold,
-    fontSize: 14,
+    fontSize: 13,
   },
   label: {
     fontFamily: FONT_FAMILY.medium,
@@ -778,10 +844,20 @@ const styles = StyleSheet.create({
     height: 48,
     borderWidth: 1,
     borderRadius: RADIUS.md,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
+  },
+  countryBadge: {
+    paddingRight: 10,
+    borderRightWidth: 1,
+    height: 28,
+    justifyContent: 'center',
+  },
+  countryText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 14,
   },
   inputInner: {
     flex: 1,
@@ -804,7 +880,10 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   typeChip: {
-    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
     paddingVertical: 8,
     borderRadius: RADIUS.full,
     borderWidth: 1,
@@ -847,6 +926,12 @@ const styles = StyleSheet.create({
     marginTop: SPACING.md,
     paddingVertical: 4,
   },
+  otpActionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: SPACING.md,
+  },
   backLinkText: {
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 13,
@@ -888,5 +973,11 @@ const styles = StyleSheet.create({
   demoChipText: {
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 12,
+  },
+  footerText: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: SPACING.md,
   },
 });

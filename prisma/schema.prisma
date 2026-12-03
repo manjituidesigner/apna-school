@@ -248,3 +248,63 @@ model AuditLog {
   @@index([schoolId, createdAt])
   @@map("audit_logs")
 }
+
+model AuthChallenge {
+  id           String   @id @default(uuid()) @db.Uuid
+  phone        String   @db.VarChar(30)
+  countryCode  String   @default("+91") @db.VarChar(10)
+  otpHash      String
+  userType     String   @db.VarChar(30)
+  schoolCode   String?  @db.VarChar(40)
+  attempts     Int      @default(0)
+  maxAttempts  Int      @default(5)
+  verified     Boolean  @default(false)
+  expiresAt    DateTime
+  resendAfter  DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([phone, createdAt])
+  @@map("auth_challenges")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  userType   String    @db.VarChar(30)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model AcademicSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  schoolId  String    @db.Uuid
+  name      String    @db.VarChar(50)
+  isCurrent Boolean   @default(false)
+  startDate DateTime? @db.Date
+  endDate   DateTime? @db.Date
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([schoolId, name])
+  @@map("academic_sessions")
+}
+
+model SchoolClass {
+  id        String   @id @default(uuid()) @db.Uuid
+  schoolId  String   @db.Uuid
+  name      String   @db.VarChar(50)
+  section   String   @default("A") @db.VarChar(20)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([schoolId, name, section])
+  @@map("classes")
+}

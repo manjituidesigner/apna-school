@@ -5,6 +5,7 @@ import { AuthUser, UserType } from '../types/auth';
 import { useTheme } from './ThemeContext';
 
 const TOKEN_STORAGE_KEY = 'apna_school_token';
+const REFRESH_TOKEN_STORAGE_KEY = 'apna_school_refresh_token';
 
 interface RegisterParentInput {
   schoolCode: string;
@@ -16,13 +17,16 @@ interface RegisterParentInput {
 
 interface SendOtpResponse {
   success: boolean;
+  challengeId?: string;
   phone: string;
   isNewUser: boolean;
+  resendCooldownSeconds?: number;
   devOtp?: string;
   message: string;
 }
 
 interface VerifyOtpInput {
+  challengeId?: string;
   phone: string;
   otp: string;
   fullName?: string;
@@ -36,7 +40,7 @@ interface AuthContextValue {
   isLoading: boolean;
   justRegistered: boolean;
   dismissThanks: () => void;
-  sendOtp: (phone: string) => Promise<SendOtpResponse>;
+  sendOtp: (phone: string, userType?: UserType) => Promise<SendOtpResponse>;
   verifyOtp: (input: VerifyOtpInput) => Promise<{ isNewUser: boolean }>;
   login: (identifier: string, password: string) => Promise<void>;
   registerParent: (input: RegisterParentInput) => Promise<void>;
@@ -53,21 +57,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [justRegistered, setJustRegistered] = useState(false);
 
-  // Verify stored JWT token on every refresh / app launch
+  async function persistSession(nextToken: string, nextRefresh?: string, nextUser?: AuthUser) {
+    await AsyncStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
+    if (nextRefresh) {
+      await AsyncStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, nextRefresh);
+    }
+    setToken(nextToken);
+    if (nextUser) {
+      setUser(nextUser);
+      if (nextUser.schoolTheme) {
+        applyTheme(nextUser.schoolTheme);
+      }
+    }
+  }
+
+  // Verify stored JWT token (and rotate via refresh token if expired) on every refresh
   useEffect(() => {
     (async () => {
       try {
         const storedToken = await AsyncStorage.getItem(TOKEN_STORAGE_KEY);
         if (storedToken) {
-          const res = await apiRequest<{ user: AuthUser }>('/auth/me', {}, storedToken);
-          setToken(storedToken);
-          setUser(res.user);
-          if (res.user.schoolTheme) {
-            applyTheme(res.user.schoolTheme);
+          try {
+            const res = await apiRequest<{ user: AuthUser }>('/auth/me', {}, storedToken);
+            setToken(storedToken);
+            setUser(res.user);
+            if (res.user.schoolTheme) {
+              applyTheme(res.user.schoolTheme);
+            }
+            return;
+          } catch {
+            const storedRefresh = await AsyncStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+            if (storedRefresh) {
+              const rotated = await apiRequest<{
+                token: string;
+                refreshToken: string;
+                user: AuthUser;
+              }>('/auth/refresh-token', {
+                method: 'POST',
+                body: JSON.stringify({ refreshToken: storedRefresh }),
+              });
+              await persistSession(rotated.token, rotated.refreshToken, rotated.user);
+              return;
+            }
           }
         }
       } catch {
-        await AsyncStorage.removeItem(TOKEN_STORAGE_KEY);
+        await AsyncStorage.multiRemove([TOKEN_STORAGE_KEY, REFRESH_TOKEN_STORAGE_KEY]);
         setToken(null);
         setUser(null);
       } finally {
@@ -76,27 +111,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
-  async function sendOtp(phone: string): Promise<SendOtpResponse> {
-    return apiRequest<SendOtpResponse>('/auth/send-otp', {
+  async function sendOtp(phone: string, userType: UserType = 'PARENT'): Promise<SendOtpResponse> {
+    return apiRequest<SendOtpResponse>('/auth/request-otp', {
       method: 'POST',
-      body: JSON.stringify({ phone }),
+      body: JSON.stringify({ phone, countryCode: '+91', userType }),
     });
   }
 
   async function verifyOtp(input: VerifyOtpInput): Promise<{ isNewUser: boolean }> {
-    const res = await apiRequest<{ token: string; user: AuthUser; isNewUser: boolean }>(
-      '/auth/verify-otp',
-      {
-        method: 'POST',
-        body: JSON.stringify(input),
-      }
-    );
-    await AsyncStorage.setItem(TOKEN_STORAGE_KEY, res.token);
-    setToken(res.token);
-    setUser(res.user);
-    if (res.user.schoolTheme) {
-      applyTheme(res.user.schoolTheme);
-    }
+    const res = await apiRequest<{
+      token: string;
+      refreshToken?: string;
+      user: AuthUser;
+      isNewUser: boolean;
+    }>('/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    await persistSession(res.token, res.refreshToken, res.user);
     if (res.isNewUser) {
       setJustRegistered(true);
     }
@@ -104,34 +136,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function login(identifier: string, password: string) {
-    const res = await apiRequest<{ token: string; user: AuthUser }>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ identifier, password }),
-    });
-    await AsyncStorage.setItem(TOKEN_STORAGE_KEY, res.token);
-    setToken(res.token);
-    setUser(res.user);
-    if (res.user.schoolTheme) {
-      applyTheme(res.user.schoolTheme);
-    }
+    const res = await apiRequest<{ token: string; refreshToken?: string; user: AuthUser }>(
+      '/auth/login',
+      {
+        method: 'POST',
+        body: JSON.stringify({ identifier, password }),
+      }
+    );
+    await persistSession(res.token, res.refreshToken, res.user);
   }
 
   async function registerParent(input: RegisterParentInput) {
-    const res = await apiRequest<{ token: string; user: AuthUser }>('/auth/register-parent', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    });
-    await AsyncStorage.setItem(TOKEN_STORAGE_KEY, res.token);
-    setToken(res.token);
-    setUser(res.user);
-    if (res.user.schoolTheme) {
-      applyTheme(res.user.schoolTheme);
-    }
+    const res = await apiRequest<{ token: string; refreshToken?: string; user: AuthUser }>(
+      '/auth/register-parent',
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }
+    );
+    await persistSession(res.token, res.refreshToken, res.user);
     setJustRegistered(true);
   }
 
   async function logout() {
-    await AsyncStorage.removeItem(TOKEN_STORAGE_KEY);
+    const storedRefresh = await AsyncStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+    if (storedRefresh) {
+      await apiRequest('/auth/logout', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken: storedRefresh }),
+      }).catch(() => {});
+    }
+    await AsyncStorage.multiRemove([TOKEN_STORAGE_KEY, REFRESH_TOKEN_STORAGE_KEY]);
     await resetTheme();
     setJustRegistered(false);
     setToken(null);

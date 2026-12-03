@@ -24,6 +24,12 @@ async function seed() {
         description: 'Parent account to view student attendance, homework, and fees',
         permissions: ['students:read', 'fees:read'],
       },
+      {
+        name: 'Student',
+        slug: SYSTEM_ROLE_SLUGS.STUDENT,
+        description: 'Student portal for homework, timetable, attendance, and results',
+        permissions: ['students:read'],
+      },
     ];
 
     const roleIds = {};
@@ -132,6 +138,13 @@ async function seed() {
        VALUES ($1, $2, 'PARENT', 'Priya Verma (Parent)', 'parent@demo.com', '9876500002', $3)
        ON CONFLICT (email) DO NOTHING`,
       [schoolId, roleIds[SYSTEM_ROLE_SLUGS.PARENT], demoPass]
+    );
+
+    await client.query(
+      `INSERT INTO users (school_id, role_id, user_type, full_name, email, phone, password_hash)
+       VALUES ($1, $2, 'STUDENT', 'Aarav Verma (Student)', 'student@demo.com', '9876500003', $3)
+       ON CONFLICT (email) DO NOTHING`,
+      [schoolId, roleIds[SYSTEM_ROLE_SLUGS.STUDENT], demoPass]
     );
   });
 

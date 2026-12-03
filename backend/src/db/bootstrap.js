@@ -11,7 +11,10 @@ async function ensureDatabaseReady() {
 
   bootstrapPromise = (async () => {
     try {
-      await query(`SELECT 1 FROM otp_verifications LIMIT 1`);
+      await query(`SELECT otp_hash FROM otp_verifications LIMIT 1`);
+      await query(`SELECT 1 FROM refresh_tokens LIMIT 1`);
+      await query(`SELECT 1 FROM academic_sessions LIMIT 1`);
+      await query(`SELECT 1 FROM activity_logs LIMIT 1`);
       const roleCheck = await query(`SELECT COUNT(*)::int AS cnt FROM roles`);
       if (roleCheck.rows[0].cnt === 0) {
         await seed();

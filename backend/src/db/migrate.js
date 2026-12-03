@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   school_id UUID REFERENCES schools(id) ON DELETE CASCADE,
   role_id UUID NOT NULL REFERENCES roles(id) ON DELETE RESTRICT,
-  user_type VARCHAR(30) NOT NULL CHECK (user_type IN ('SUPER_ADMIN', 'SCHOOL_SUPER_ADMIN', 'PARENT', 'STAFF')),
+  user_type VARCHAR(30) NOT NULL CHECK (user_type IN ('SUPER_ADMIN', 'SCHOOL_SUPER_ADMIN', 'PARENT', 'STAFF', 'STUDENT')),
   full_name VARCHAR(120) NOT NULL,
   email VARCHAR(150) UNIQUE,
   phone VARCHAR(30) UNIQUE,
@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS users (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT chk_user_contact CHECK (email IS NOT NULL OR phone IS NOT NULL)
 );
+
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_user_type_check;
+ALTER TABLE users ADD CONSTRAINT users_user_type_check CHECK (user_type IN ('SUPER_ADMIN', 'SCHOOL_SUPER_ADMIN', 'PARENT', 'STAFF', 'STUDENT'));
 
 CREATE INDEX IF NOT EXISTS idx_users_school_id ON users(school_id);
 CREATE INDEX IF NOT EXISTS idx_users_role_id ON users(role_id);
@@ -77,13 +80,123 @@ CREATE INDEX IF NOT EXISTS idx_students_parent_id ON students(parent_id);
 CREATE TABLE IF NOT EXISTS otp_verifications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   phone VARCHAR(30) NOT NULL,
-  otp_code VARCHAR(10) NOT NULL,
+  country_code VARCHAR(10) NOT NULL DEFAULT '+91',
+  otp_code VARCHAR(10) NOT NULL DEFAULT '',
+  otp_hash TEXT,
+  user_type VARCHAR(30) NOT NULL DEFAULT 'PARENT',
+  attempts INT NOT NULL DEFAULT 0,
+  max_attempts INT NOT NULL DEFAULT 5,
   verified BOOLEAN NOT NULL DEFAULT FALSE,
   expires_at TIMESTAMPTZ NOT NULL,
+  resend_after TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE otp_verifications ADD COLUMN IF NOT EXISTS country_code VARCHAR(10) NOT NULL DEFAULT '+91';
+ALTER TABLE otp_verifications ADD COLUMN IF NOT EXISTS otp_hash TEXT;
+ALTER TABLE otp_verifications ADD COLUMN IF NOT EXISTS user_type VARCHAR(30) NOT NULL DEFAULT 'PARENT';
+ALTER TABLE otp_verifications ADD COLUMN IF NOT EXISTS attempts INT NOT NULL DEFAULT 0;
+ALTER TABLE otp_verifications ADD COLUMN IF NOT EXISTS max_attempts INT NOT NULL DEFAULT 5;
+ALTER TABLE otp_verifications ADD COLUMN IF NOT EXISTS resend_after TIMESTAMPTZ NOT NULL DEFAULT NOW();
+
 CREATE INDEX IF NOT EXISTS idx_otp_phone ON otp_verifications(phone);
+
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens(user_id);
+
+CREATE TABLE IF NOT EXISTS academic_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(50) NOT NULL,
+  is_current BOOLEAN NOT NULL DEFAULT FALSE,
+  start_date DATE,
+  end_date DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS classes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(50) NOT NULL,
+  section VARCHAR(20) NOT NULL DEFAULT 'A',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name, section)
+);
+
+CREATE TABLE IF NOT EXISTS attendance_records (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  attendance_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  status VARCHAR(20) NOT NULL CHECK (status IN ('PRESENT', 'ABSENT', 'LATE', 'HALF_DAY')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, student_id, attendance_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_attendance_school_date ON attendance_records(school_id, attendance_date);
+
+CREATE TABLE IF NOT EXISTS fee_payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID REFERENCES students(id) ON DELETE SET NULL,
+  title VARCHAR(120) NOT NULL DEFAULT 'Tuition Fee',
+  amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  status VARCHAR(20) NOT NULL CHECK (status IN ('PAID', 'PENDING', 'OVERDUE')),
+  due_date DATE,
+  paid_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_fees_school_status ON fee_payments(school_id, status);
+
+CREATE TABLE IF NOT EXISTS school_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  title VARCHAR(150) NOT NULL,
+  category VARCHAR(30) NOT NULL DEFAULT 'EVENT' CHECK (category IN ('EVENT', 'HOLIDAY', 'NOTICE', 'ANNOUNCEMENT')),
+  event_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  status VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_events_school_date ON school_events(school_id, event_date);
+
+CREATE TABLE IF NOT EXISTS leave_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  applicant_name VARCHAR(120) NOT NULL,
+  applicant_type VARCHAR(20) NOT NULL CHECK (applicant_type IN ('STUDENT', 'STAFF')),
+  reason TEXT,
+  priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_leaves_school_status ON leave_requests(school_id, status);
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  title VARCHAR(150) NOT NULL,
+  description TEXT,
+  department VARCHAR(60) DEFAULT 'General',
+  actor_name VARCHAR(120),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_activity_school_created ON activity_logs(school_id, created_at DESC);
 `;
 
 async function migrate() {

@@ -112,4 +112,16 @@ Every school has:
 - **Conclusion:**
   1. Added a dedicated **Register** tab and **"Don't have an account? Register here →"** link right on the 1st page (`LoginScreen.tsx`).
   2. **Permanent Workflow Rule:** Automatically commit and push every verified change to `origin main` (`https://github.com/manjituidesigner/apna-school.git`) so Vercel stays in sync without waiting for a separate prompt.
-- **Current Phase:** **Phase 1 — Screen 1 (Mobile + OTP Login & Registration)** Complete & Synced.
+
+### Entry 8 — Prompt 03: Screen 01 Modern Login, 5 User Types, Hashed OTP & Refresh Tokens (2026-12-04)
+- **Conclusion:**
+  1. Added `AuthChallenge` and `RefreshToken` models to `prisma/schema.prisma`, plus `STUDENT` user type and 5th test account (`student@demo.com`) in `seed.js`.
+  2. Upgraded `auth.routes.js` with SHA-256 hashed OTPs, attempt limits (5), 30s resend cooldown, `POST /request-otp`, `POST /resend-otp`, `POST /refresh-token`, and `POST /logout`, while preserving the working OTP login & registration flow.
+  3. Updated `LoginScreen.tsx` with **"Welcome to Apna-School"**, 5 selectable user categories with Lucide icons (`ShieldCheck`, `School`, `BriefcaseBusiness`, `Users`, `GraduationCap`), `+91` country badge, 30s resend countdown, and footer.
+
+### Entry 9 — Prompt 04: Screen 02 School Super Admin Dashboard (2026-12-04)
+- **Conclusion:**
+  1. Added foundational dashboard tables (`academic_sessions`, `classes`, `attendance_records`, `fee_payments`, `school_events`, `leave_requests`, `activity_logs`) in `migrate.js` + Prisma models.
+  2. Built `backend/src/routes/dashboard.routes.js` (`/api/v1/school/dashboard/*`: `overview`, `attendance`, `student-distribution`, `fee-summary`, `activities`, `upcoming-events`, `pending-approvals`, `quick-actions`) with strict tenant isolation (`req.user.school_id`) and real PostgreSQL queries (0/empty when no data).
+  3. Upgraded `AppShell.tsx` (expandable sidebar groups, academic session badge, mobile slide-out drawer, white-label school branding) and `DashboardScreen.tsx` (TanStack Query, 8 real KPIs, Attendance, Distribution, Fee Summary, Quick Actions, Activities, Events, Approvals, Loading/Empty/Error states).
+- **Current Phase:** **Phase 2 — Screen 02 (School Super Admin Dashboard)** Complete & Synced. Ready for **NEXT** (School Profile & Branding setup).

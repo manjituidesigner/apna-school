@@ -10,9 +10,9 @@ import {
   Inter_600SemiBold,
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
-import { CheckCircle2 } from 'lucide-react-native';
 import { AppShell, AppTab } from './src/components/layout/AppShell';
-import { ModalDialog, ToastProvider } from './src/components/ui';
+import { Button, Card, EmptyState, ModalDialog, ToastProvider } from './src/components/ui';
+import { CheckCircle2, Sparkles } from 'lucide-react-native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { DashboardScreen } from './src/screens/DashboardScreen';
@@ -52,22 +52,28 @@ function MainApp() {
     return <LoginScreen />;
   }
 
-  const allowedTabs: AppTab[] = ['home'];
-  if (user.userType === 'SUPER_ADMIN') allowedTabs.push('schools');
-  if (user.userType !== 'SUPER_ADMIN' && hasPermission('roles:manage')) allowedTabs.push('roles');
-  if (hasPermission('users:read')) allowedTabs.push('users');
-  if (user.userType === 'SCHOOL_SUPER_ADMIN') allowedTabs.push('theme');
-
-  const currentTab: AppTab = allowedTabs.includes(activeTab) ? activeTab : 'home';
+  const implementedTabs: AppTab[] = ['home', 'schools', 'roles', 'users', 'theme'];
+  const isComingSoon = !implementedTabs.includes(activeTab);
 
   return (
     <>
-      <AppShell activeTab={currentTab} onSelectTab={setActiveTab}>
-        {currentTab === 'home' && <DashboardScreen onNavigate={setActiveTab} />}
-        {currentTab === 'schools' && <SchoolsScreen />}
-        {currentTab === 'roles' && <RolesScreen />}
-        {currentTab === 'users' && <UsersScreen />}
-        {currentTab === 'theme' && <ThemeSettingsScreen />}
+      <AppShell activeTab={activeTab} onSelectTab={setActiveTab}>
+        {activeTab === 'home' && <DashboardScreen onNavigate={setActiveTab} />}
+        {activeTab === 'schools' && <SchoolsScreen />}
+        {activeTab === 'roles' && <RolesScreen />}
+        {activeTab === 'users' && <UsersScreen />}
+        {activeTab === 'theme' && <ThemeSettingsScreen />}
+        {isComingSoon ? (
+          <Card>
+            <EmptyState
+              icon={<Sparkles size={26} color={theme.primary} />}
+              title={`${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} Module`}
+              description="This module will be built in the upcoming screen-by-screen phase."
+              actionLabel="Back to Dashboard"
+              onAction={() => setActiveTab('home')}
+            />
+          </Card>
+        ) : null}
       </AppShell>
 
       <ModalDialog

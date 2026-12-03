@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -10,22 +11,31 @@ const { SYSTEM_ROLE_SLUGS } = require('../constants/permissions');
 
 const router = express.Router();
 
+const USER_TYPES = ['SUPER_ADMIN', 'SCHOOL_SUPER_ADMIN', 'STAFF', 'PARENT', 'STUDENT'];
+
 const loginSchema = z.object({
   identifier: z.string().min(3, 'Email or phone is required'),
   password: z.string().min(4, 'Password is required'),
 });
 
-const sendOtpSchema = z.object({
+const requestOtpSchema = z.object({
   phone: z.string().trim().min(10, 'Enter a valid 10-digit mobile number').max(15),
+  countryCode: z.string().trim().default('+91'),
+  userType: z.enum(USER_TYPES).default('PARENT'),
 });
 
-const verifyOtpSchema = z.object({
-  phone: z.string().trim().min(10).max(15),
-  otp: z.string().trim().length(6, 'Enter 6-digit OTP'),
-  fullName: z.string().trim().min(2, 'Full name is required').optional(),
-  userType: z.enum(['SUPER_ADMIN', 'SCHOOL_SUPER_ADMIN', 'STAFF', 'PARENT']).default('PARENT'),
-  schoolCode: z.string().trim().optional(),
-});
+const verifyOtpSchema = z
+  .object({
+    challengeId: z.string().uuid().optional(),
+    phone: z.string().trim().min(10).max(15).optional(),
+    otp: z.string().trim().length(6, 'Enter 6-digit OTP'),
+    fullName: z.string().trim().min(2, 'Full name is required').optional(),
+    userType: z.enum(USER_TYPES).default('PARENT'),
+    schoolCode: z.string().trim().optional(),
+  })
+  .refine((d) => d.challengeId || d.phone, {
+    message: 'Either challengeId or phone is required',
+  });
 
 const registerParentSchema = z
   .object({
@@ -38,6 +48,10 @@ const registerParentSchema = z
   .refine((data) => data.email || data.phone, {
     message: 'Either email or phone is required',
   });
+
+function hashValue(raw) {
+  return crypto.createHash('sha256').update(raw).digest('hex');
+}
 
 function formatUserResponse(row) {
   return {
@@ -59,7 +73,7 @@ function formatUserResponse(row) {
   };
 }
 
-function issueToken(userRow) {
+function issueAccessToken(userRow) {
   return jwt.sign(
     { sub: userRow.id, userType: userRow.user_type, schoolId: userRow.school_id },
     env.jwtSecret,
@@ -67,53 +81,97 @@ function issueToken(userRow) {
   );
 }
 
-// Step 1: Send OTP to Mobile Number
-router.post('/send-otp', async (req, res) => {
+async function issueRefreshToken(userId) {
+  const rawToken = crypto.randomBytes(40).toString('hex');
+  const tokenHash = hashValue(rawToken);
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  await query(
+    `INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)`,
+    [userId, tokenHash, expiresAt]
+  );
+  return rawToken;
+}
+
+async function handleOtpRequest(req, res) {
   await ensureDatabaseReady();
-  const { phone } = sendOtpSchema.parse(req.body);
-  const normalizedPhone = phone.replace(/\s+/g, '');
+  const payload = requestOtpSchema.parse(req.body);
+  const normalizedPhone = payload.phone.replace(/\s+/g, '');
+
+  // Rate limit: check recent active OTP cooldown
+  const recent = await query(
+    `SELECT resend_after FROM otp_verifications
+     WHERE phone = $1 AND verified = FALSE AND expires_at > NOW()
+     ORDER BY created_at DESC LIMIT 1`,
+    [normalizedPhone]
+  );
+  if (recent.rows.length > 0 && new Date(recent.rows[0].resend_after) > new Date()) {
+    const waitSec = Math.ceil((new Date(recent.rows[0].resend_after) - new Date()) / 1000);
+    return res.status(429).json({ message: `Please wait ${waitSec}s before requesting another OTP` });
+  }
 
   const existingUser = await query(
-    `SELECT id, full_name, user_type FROM users WHERE phone = $1 LIMIT 1`,
+    `SELECT id, full_name, user_type, is_active FROM users WHERE phone = $1 LIMIT 1`,
     [normalizedPhone]
   );
 
-  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+  if (existingUser.rows.length > 0 && !existingUser.rows[0].is_active) {
+    return res.status(403).json({ message: 'Account is deactivated' });
+  }
 
-  // Invalidate previous unused OTPs for this phone
+  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpHash = hashValue(otpCode);
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+  const resendAfter = new Date(Date.now() + 30 * 1000);
+
   await query(`UPDATE otp_verifications SET verified = TRUE WHERE phone = $1 AND verified = FALSE`, [
     normalizedPhone,
   ]);
 
-  await query(
-    `INSERT INTO otp_verifications (phone, otp_code, expires_at) VALUES ($1, $2, $3)`,
-    [normalizedPhone, otpCode, expiresAt]
+  const inserted = await query(
+    `INSERT INTO otp_verifications (phone, country_code, otp_code, otp_hash, user_type, expires_at, resend_after)
+     VALUES ($1, $2, '', $3, $4, $5, $6)
+     RETURNING id`,
+    [normalizedPhone, payload.countryCode, otpHash, payload.userType, expiresAt, resendAfter]
   );
 
   return res.json({
     success: true,
+    challengeId: inserted.rows[0].id,
     phone: normalizedPhone,
     isNewUser: existingUser.rows.length === 0,
+    resendCooldownSeconds: 30,
     ...(env.exposeDevOtp ? { devOtp: otpCode } : {}),
     message: 'OTP generated successfully',
   });
-});
+}
+
+// Step 1: Request / Send / Resend OTP
+router.post('/request-otp', handleOtpRequest);
+router.post('/send-otp', handleOtpRequest);
+router.post('/resend-otp', handleOtpRequest);
 
 // Step 2: Verify OTP -> Login existing user OR Register new user in PostgreSQL
 router.post('/verify-otp', async (req, res) => {
   await ensureDatabaseReady();
   const payload = verifyOtpSchema.parse(req.body);
-  const normalizedPhone = payload.phone.replace(/\s+/g, '');
+  const normalizedPhone = payload.phone ? payload.phone.replace(/\s+/g, '') : null;
 
-  const otpRes = await query(
-    `SELECT id, otp_code, expires_at
-     FROM otp_verifications
-     WHERE phone = $1 AND verified = FALSE
-     ORDER BY created_at DESC
-     LIMIT 1`,
-    [normalizedPhone]
-  );
+  const otpRes = payload.challengeId
+    ? await query(
+        `SELECT id, phone, otp_code, otp_hash, attempts, max_attempts, expires_at
+         FROM otp_verifications
+         WHERE id = $1 AND verified = FALSE
+         LIMIT 1`,
+        [payload.challengeId]
+      )
+    : await query(
+        `SELECT id, phone, otp_code, otp_hash, attempts, max_attempts, expires_at
+         FROM otp_verifications
+         WHERE phone = $1 AND verified = FALSE
+         ORDER BY created_at DESC
+         LIMIT 1`,
+        [normalizedPhone]
+      );
 
   if (otpRes.rows.length === 0) {
     return res.status(400).json({ message: 'No active OTP found. Please request a new OTP.' });
@@ -124,11 +182,23 @@ router.post('/verify-otp', async (req, res) => {
     return res.status(400).json({ message: 'OTP has expired. Please request a new OTP.' });
   }
 
-  if (otpRecord.otp_code !== payload.otp) {
+  if (otpRecord.attempts >= otpRecord.max_attempts) {
+    return res.status(429).json({ message: 'Too many wrong attempts. Please request a new OTP.' });
+  }
+
+  const incomingHash = hashValue(payload.otp);
+  const matches = otpRecord.otp_hash
+    ? otpRecord.otp_hash === incomingHash
+    : otpRecord.otp_code === payload.otp;
+
+  if (!matches) {
+    await query(`UPDATE otp_verifications SET attempts = attempts + 1 WHERE id = $1`, [otpRecord.id]);
     return res.status(400).json({ message: 'Invalid OTP code. Please check and try again.' });
   }
 
   await query(`UPDATE otp_verifications SET verified = TRUE WHERE id = $1`, [otpRecord.id]);
+
+  const targetPhone = normalizedPhone || otpRecord.phone;
 
   // Check if user already exists
   const existingRes = await query(
@@ -141,7 +211,7 @@ router.post('/verify-otp', async (req, res) => {
      LEFT JOIN schools s ON s.id = u.school_id
      WHERE u.phone = $1
      LIMIT 1`,
-    [normalizedPhone]
+    [targetPhone]
   );
 
   if (existingRes.rows.length > 0) {
@@ -149,9 +219,14 @@ router.post('/verify-otp', async (req, res) => {
     if (!existingUser.is_active) {
       return res.status(403).json({ message: 'Account is deactivated' });
     }
-    const token = issueToken(existingUser);
+    if (existingUser.school_id && existingUser.school_is_active === false) {
+      return res.status(403).json({ message: 'School account is suspended' });
+    }
+    const token = issueAccessToken(existingUser);
+    const refreshToken = await issueRefreshToken(existingUser.id);
     return res.json({
       token,
+      refreshToken,
       isNewUser: false,
       user: formatUserResponse(existingUser),
     });
@@ -210,6 +285,21 @@ router.post('/verify-otp', async (req, res) => {
       );
       targetRole = created.rows[0];
     }
+  } else if (payload.userType === 'STUDENT') {
+    const r = await query(
+      `SELECT id, name, slug, permissions FROM roles WHERE school_id IS NULL AND slug = $1 LIMIT 1`,
+      [SYSTEM_ROLE_SLUGS.STUDENT]
+    );
+    targetRole = r.rows[0];
+    if (!targetRole) {
+      const created = await query(
+        `INSERT INTO roles (school_id, name, slug, description, is_system, permissions)
+         VALUES (NULL, 'Student', $1, 'Student portal', TRUE, '["students:read"]'::jsonb)
+         RETURNING id, name, slug, permissions`,
+        [SYSTEM_ROLE_SLUGS.STUDENT]
+      );
+      targetRole = created.rows[0];
+    }
   } else {
     const r = await query(
       `SELECT id, name, slug, permissions FROM roles WHERE school_id IS NULL AND slug = $1 LIMIT 1`,
@@ -228,7 +318,7 @@ router.post('/verify-otp', async (req, res) => {
       targetRole.id,
       payload.userType,
       payload.fullName.trim(),
-      normalizedPhone,
+      targetPhone,
       randomPassHash,
     ]
   );
@@ -243,15 +333,65 @@ router.post('/verify-otp', async (req, res) => {
     permissions: targetRole.permissions,
   };
 
-  const token = issueToken(newUserRow);
+  const token = issueAccessToken(newUserRow);
+  const refreshToken = await issueRefreshToken(newUserRow.id);
   return res.status(201).json({
     token,
+    refreshToken,
     isNewUser: true,
     user: formatUserResponse(newUserRow),
   });
 });
 
-// Password Login (kept for seeded / password accounts)
+// Refresh rotating token
+router.post('/refresh-token', async (req, res) => {
+  await ensureDatabaseReady();
+  const { refreshToken } = z.object({ refreshToken: z.string().min(10) }).parse(req.body);
+  const tokenHash = hashValue(refreshToken);
+
+  const { rows } = await query(
+    `SELECT rt.id AS rt_id, rt.expires_at, rt.revoked_at,
+            u.id, u.school_id, u.role_id, u.user_type, u.full_name, u.email, u.phone, u.is_active,
+            r.name AS role_name, r.slug AS role_slug, r.permissions,
+            s.name AS school_name, s.code AS school_code, s.theme_config AS school_theme
+     FROM refresh_tokens rt
+     JOIN users u ON u.id = rt.user_id
+     JOIN roles r ON r.id = u.role_id
+     LEFT JOIN schools s ON s.id = u.school_id
+     WHERE rt.token_hash = $1
+     LIMIT 1`,
+    [tokenHash]
+  );
+
+  if (rows.length === 0 || rows[0].revoked_at || new Date(rows[0].expires_at) < new Date()) {
+    return res.status(401).json({ message: 'Invalid or expired refresh token' });
+  }
+
+  const row = rows[0];
+  await query(`UPDATE refresh_tokens SET revoked_at = NOW() WHERE id = $1`, [row.rt_id]);
+
+  const token = issueAccessToken(row);
+  const nextRefreshToken = await issueRefreshToken(row.id);
+
+  return res.json({
+    token,
+    refreshToken: nextRefreshToken,
+    user: formatUserResponse(row),
+  });
+});
+
+// Logout & revoke refresh token
+router.post('/logout', async (req, res) => {
+  const { refreshToken } = req.body || {};
+  if (typeof refreshToken === 'string' && refreshToken.length > 0) {
+    await query(`UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1`, [
+      hashValue(refreshToken),
+    ]).catch(() => {});
+  }
+  return res.json({ success: true });
+});
+
+// Password Login
 router.post('/login', async (req, res) => {
   await ensureDatabaseReady();
   const { identifier, password } = loginSchema.parse(req.body);
@@ -287,10 +427,12 @@ router.post('/login', async (req, res) => {
     return res.status(401).json({ message: 'Invalid credentials' });
   }
 
-  const token = issueToken(user);
+  const token = issueAccessToken(user);
+  const refreshToken = await issueRefreshToken(user.id);
 
   return res.json({
     token,
+    refreshToken,
     user: formatUserResponse(user),
   });
 });
@@ -346,10 +488,12 @@ router.post('/register-parent', async (req, res) => {
     permissions: parentRole.permissions,
   };
 
-  const token = issueToken(userRow);
+  const token = issueAccessToken(userRow);
+  const refreshToken = await issueRefreshToken(userRow.id);
 
   return res.status(201).json({
     token,
+    refreshToken,
     user: formatUserResponse(userRow),
   });
 });
