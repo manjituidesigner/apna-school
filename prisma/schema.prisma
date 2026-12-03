@@ -326,17 +326,71 @@ model AcademicSession {
   @@map("academic_sessions")
 }
 
+enum EducationalLevel {
+  PRE_PRIMARY
+  PRIMARY
+  MIDDLE
+  SECONDARY
+  SENIOR_SECONDARY
+}
+
 model SchoolClass {
-  id        String   @id @default(uuid()) @db.Uuid
-  schoolId  String   @db.Uuid
-  name      String   @db.VarChar(50)
-  section   String   @default("A") @db.VarChar(20)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id               String           @id @default(uuid()) @db.Uuid
+  schoolId         String           @db.Uuid
+  name             String           @db.VarChar(50)
+  code             String?          @db.VarChar(40)
+  displayOrder     Int              @default(1)
+  educationalLevel EducationalLevel @default(PRIMARY)
+  description      String?
+  defaultCapacity  Int              @default(40)
+  status           String           @default("ACTIVE") @db.VarChar(20)
+  section          String           @default("A") @db.VarChar(20)
+  isActive         Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  sections         ClassSection[]
 
   @@unique([schoolId, name, section])
+  @@index([schoolId, displayOrder])
   @@map("classes")
+}
+
+model ClassSection {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  schoolId           String                    @db.Uuid
+  classId            String                    @db.Uuid
+  academicSessionId  String?                   @db.Uuid
+  name               String                    @db.VarChar(40)
+  code               String?                   @db.VarChar(40)
+  capacity           Int                       @default(40)
+  roomNumber         String?                   @db.VarChar(40)
+  floor              String?                   @db.VarChar(40)
+  description        String?
+  classTeacherId     String?                   @db.Uuid
+  status             String                    @default("ACTIVE") @db.VarChar(20)
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+  schoolClass        SchoolClass               @relation(fields: [classId], references: [id], onDelete: Cascade)
+  teacherAssignments ClassTeacherAssignment[]
+
+  @@index([schoolId, status])
+  @@map("class_sections")
+}
+
+model ClassTeacherAssignment {
+  id                String       @id @default(uuid()) @db.Uuid
+  schoolId          String       @db.Uuid
+  sectionId         String       @db.Uuid
+  teacherId         String       @db.Uuid
+  academicSessionId String?      @db.Uuid
+  isCurrent         Boolean      @default(true)
+  assignedBy        String?      @db.Uuid
+  assignedAt        DateTime     @default(now())
+  unassignedAt      DateTime?
+  section           ClassSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@index([sectionId, isCurrent])
+  @@map("class_teacher_assignments")
 }
 
 model SchoolContact {

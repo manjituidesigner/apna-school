@@ -17,6 +17,8 @@ async function ensureDatabaseReady() {
       await query(`SELECT 1 FROM activity_logs LIMIT 1`);
       await query(`SELECT 1 FROM school_contacts LIMIT 1`);
       await query(`SELECT official_name FROM schools LIMIT 1`);
+      await query(`SELECT 1 FROM class_sections LIMIT 1`);
+      await query(`SELECT display_order FROM classes LIMIT 1`);
       const roleCheck = await query(`SELECT COUNT(*)::int AS cnt FROM roles`);
       if (roleCheck.rows[0].cnt === 0) {
         await seed();

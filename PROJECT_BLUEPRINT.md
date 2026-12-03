@@ -136,4 +136,10 @@ Every school has:
   1. Extended `academic_sessions` with `code`, `status` (`DRAFT|UPCOMING|ACTIVE|COMPLETED|ARCHIVED`), `admission_start_date`, `admission_end_date`, `description`, and a partial unique index enforcing one `ACTIVE` session per school.
   2. Built `backend/src/routes/academicSessions.routes.js` (`/api/v1/school/academic-sessions/*`) with date/overlap validation, transaction-safe activation (`PATCH /:id/activate`), archive, summary, and audit logging.
   3. Built `AcademicSessionsScreen.tsx` (4 real KPIs, Search/Status filters, responsive `DataTable`, Create/Edit modal with auto-suggested session name, Set Active confirmation dialog, and Session Details + Timeline) and wired into `AppShell` & `App.tsx`.
-- **Current Phase:** **Phase 2 — Screen 04 (Academic Sessions)** Complete & Synced. Wait for user to say **NEXT**.
+
+### Entry 12 — Prompt 07: Screen 05 Classes & Sections Management (2026-12-04)
+- **Conclusion:**
+  1. Extended `classes` (`code`, `display_order`, `educational_level`, `default_capacity`, `status`) and added `class_sections` & `class_teacher_assignments` in `migrate.js` + `prisma/schema.prisma`.
+  2. Built `backend/src/routes/classes.routes.js` covering all Class, Section, Bulk Section Creation, Bulk Status, and Class Teacher Assignment endpoints with transaction safety and tenant isolation.
+  3. Built `ClassesSectionsScreen.tsx` (6 real KPIs, Level filters, Visual Class Cards with Capacity Progress Bars, Class/Section Modals, Bulk Section Modal, Teacher Assignment Search, and 4-tab Section Details) and wired into `AppShell` & `App.tsx`.
+- **Current Phase:** **Phase 3 — Screen 05 (Classes & Sections)** Complete & Synced. Wait for user to say **NEXT**.

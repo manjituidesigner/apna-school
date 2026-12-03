@@ -161,12 +161,61 @@ CREATE TABLE IF NOT EXISTS classes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
   name VARCHAR(50) NOT NULL,
+  code VARCHAR(40),
+  display_order INT NOT NULL DEFAULT 1,
+  educational_level VARCHAR(30) NOT NULL DEFAULT 'PRIMARY',
+  description TEXT,
+  default_capacity INT NOT NULL DEFAULT 40,
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INACTIVE', 'ARCHIVED')),
   section VARCHAR(20) NOT NULL DEFAULT 'A',
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (school_id, name, section)
 );
+
+ALTER TABLE classes ADD COLUMN IF NOT EXISTS code VARCHAR(40);
+ALTER TABLE classes ADD COLUMN IF NOT EXISTS display_order INT NOT NULL DEFAULT 1;
+ALTER TABLE classes ADD COLUMN IF NOT EXISTS educational_level VARCHAR(30) NOT NULL DEFAULT 'PRIMARY';
+ALTER TABLE classes ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE classes ADD COLUMN IF NOT EXISTS default_capacity INT NOT NULL DEFAULT 40;
+ALTER TABLE classes ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE';
+
+CREATE TABLE IF NOT EXISTS class_sections (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  name VARCHAR(40) NOT NULL,
+  code VARCHAR(40),
+  capacity INT NOT NULL DEFAULT 40,
+  room_number VARCHAR(40),
+  floor VARCHAR(40),
+  description TEXT,
+  class_teacher_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INACTIVE', 'ARCHIVED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_class_sections_unique
+  ON class_sections (class_id, COALESCE(academic_session_id, '00000000-0000-0000-0000-000000000000'::uuid), LOWER(name));
+
+CREATE INDEX IF NOT EXISTS idx_class_sections_school ON class_sections(school_id, status);
+
+CREATE TABLE IF NOT EXISTS class_teacher_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  section_id UUID NOT NULL REFERENCES class_sections(id) ON DELETE CASCADE,
+  teacher_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  is_current BOOLEAN NOT NULL DEFAULT TRUE,
+  assigned_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  unassigned_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS idx_teacher_assign_section ON class_teacher_assignments(section_id, is_current);
 
 CREATE TABLE IF NOT EXISTS attendance_records (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

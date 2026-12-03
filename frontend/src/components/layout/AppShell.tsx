@@ -41,6 +41,7 @@ export type AppTab =
   | 'home'
   | 'schools'
   | 'sessions'
+  | 'classes'
   | 'roles'
   | 'users'
   | 'theme'
@@ -140,6 +141,12 @@ export function AppShell({
           label: 'Academic Sessions',
           icon: (c, s) => <Calendar size={s} color={c} strokeWidth={1.9} />,
           visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('roles:manage')),
+        },
+        {
+          key: 'classes',
+          label: 'Classes & Sections',
+          icon: (c, s) => <BookOpen size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('students:read')),
         },
       ],
     },
