@@ -43,6 +43,7 @@ export type AppTab =
   | 'sessions'
   | 'classes'
   | 'subjects'
+  | 'departments'
   | 'roles'
   | 'users'
   | 'theme'
@@ -141,6 +142,12 @@ export function AppShell({
           key: 'sessions',
           label: 'Academic Sessions',
           icon: (c, s) => <Calendar size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('roles:manage')),
+        },
+        {
+          key: 'departments',
+          label: 'Departments',
+          icon: (c, s) => <Building2 size={s} color={c} strokeWidth={1.9} />,
           visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('roles:manage')),
         },
         {

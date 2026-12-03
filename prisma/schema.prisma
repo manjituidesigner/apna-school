@@ -451,6 +451,76 @@ model SubjectTeacherAssignment {
   @@map("subject_teacher_assignments")
 }
 
+model Department {
+  id                 String                     @id @default(uuid()) @db.Uuid
+  schoolId           String                     @db.Uuid
+  parentDepartmentId String?                    @db.Uuid
+  name               String                     @db.VarChar(100)
+  code               String?                    @db.VarChar(40)
+  category           String                     @default("ACADEMIC") @db.VarChar(30)
+  description        String?
+  icon               String?                    @default("Building2") @db.VarChar(40)
+  accentColor        String?                    @default("#2563EB") @db.VarChar(20)
+  contactEmail       String?                    @db.VarChar(150)
+  contactPhone       String?                    @db.VarChar(30)
+  officeLocation     String?                    @db.VarChar(120)
+  status             String                     @default("ACTIVE") @db.VarChar(20)
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  parentDepartment   Department?                @relation("DeptHierarchy", fields: [parentDepartmentId], references: [id], onDelete: SetNull)
+  childDepartments   Department[]               @relation("DeptHierarchy")
+  employees          DepartmentEmployee[]
+  headAssignments    DepartmentHeadAssignment[]
+  responsibilities   DepartmentResponsibility[]
+
+  @@index([schoolId, status])
+  @@map("departments")
+}
+
+model DepartmentEmployee {
+  id           String     @id @default(uuid()) @db.Uuid
+  schoolId     String     @db.Uuid
+  departmentId String     @db.Uuid
+  employeeId   String     @db.Uuid
+  status       String     @default("ACTIVE") @db.VarChar(20)
+  assignedAt   DateTime   @default(now())
+  endedAt      DateTime?
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@index([departmentId, status])
+  @@map("department_employees")
+}
+
+model DepartmentHeadAssignment {
+  id           String     @id @default(uuid()) @db.Uuid
+  schoolId     String     @db.Uuid
+  departmentId String     @db.Uuid
+  employeeId   String     @db.Uuid
+  isPrimary    Boolean    @default(true)
+  status       String     @default("ACTIVE") @db.VarChar(20)
+  assignedAt   DateTime   @default(now())
+  endedAt      DateTime?
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@index([departmentId, status])
+  @@map("department_head_assignments")
+}
+
+model DepartmentResponsibility {
+  id           String     @id @default(uuid()) @db.Uuid
+  schoolId     String     @db.Uuid
+  departmentId String     @db.Uuid
+  title        String     @db.VarChar(150)
+  description  String?
+  status       String     @default("ACTIVE") @db.VarChar(20)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@index([departmentId])
+  @@map("department_responsibilities")
+}
+
 model SchoolContact {
   id               String   @id @default(uuid()) @db.Uuid
   schoolId         String   @unique @db.Uuid

@@ -148,4 +148,10 @@ Every school has:
   1. Added `subjects`, `class_subjects`, and `subject_teacher_assignments` in `migrate.js` + `prisma/schema.prisma` (`Subject`, `ClassSubject`, `SubjectTeacherAssignment`).
   2. Built `backend/src/routes/subjects.routes.js` (`/api/v1/school/subjects/*`, `/classes/:classId/subjects`, `/class-subjects/:id`, `/subjects/bulk-allocation`, `/subjects/:id/teachers`, `/subject-teacher-assignments/:id`).
   3. Built `SubjectsScreen.tsx` (6 real KPIs, Category/Type filters, responsive `DataTable`, Create/Edit Subject modal, Bulk Class Allocation modal, 4-tab Subject Details & Teacher Assignment) and wired into `AppShell` & `App.tsx`.
-- **Current Phase:** **Phase 3 — Screen 06 (Subjects)** Complete & Synced. Ready for **NEXT** (Department Management).
+
+### Entry 14 — Prompt 09: Screen 07 Department Management & Organization Structure (2026-12-04)
+- **Conclusion:**
+  1. Added `departments`, `department_employees`, `department_head_assignments`, and `department_responsibilities` in `migrate.js` + `prisma/schema.prisma`.
+  2. Built `backend/src/routes/departments.routes.js` (`/api/v1/school/departments/*` including `summary`, `organization-tree`, `head`, `employees`, `responsibilities`, `history`) with circular hierarchy prevention and tenant isolation.
+  3. Built `DepartmentsScreen.tsx` (6 real KPIs, Directory & Organization Tree views, Quick Templates, Create/Edit modal, 5-tab Department Details for Employees, Head Assignment, Responsibilities & History) and wired into `AppShell` & `App.tsx`.
+- **Current Phase:** **Phase 3 — Screen 07 (Departments)** Complete & Synced. Ready for **NEXT** (Employee & Staff Management).

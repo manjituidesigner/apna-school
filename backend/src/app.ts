@@ -19,6 +19,7 @@ const schoolProfileRoutes = require('./routes/schoolProfile.routes');
 const academicSessionsRoutes = require('./routes/academicSessions.routes');
 const classesRoutes = require('./routes/classes.routes');
 const subjectsRoutes = require('./routes/subjects.routes');
+const departmentsRoutes = require('./routes/departments.routes');
 
 const app = express();
 
@@ -80,6 +81,7 @@ v1Router.use('/roles', rolesRoutes);
 v1Router.use('/users', usersRoutes);
 v1Router.use('/school/dashboard', dashboardRoutes);
 v1Router.use('/school/academic-sessions', academicSessionsRoutes);
+v1Router.use('/school/departments', departmentsRoutes);
 v1Router.use('/school', classesRoutes);
 v1Router.use('/school', subjectsRoutes);
 v1Router.use('/school', schoolProfileRoutes);
@@ -94,6 +96,7 @@ app.use('/api/roles', rolesRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/school/dashboard', dashboardRoutes);
 app.use('/api/school/academic-sessions', academicSessionsRoutes);
+app.use('/api/school/departments', departmentsRoutes);
 app.use('/api/school', classesRoutes);
 app.use('/api/school', subjectsRoutes);
 app.use('/api/school', schoolProfileRoutes);

@@ -18,6 +18,7 @@ import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AcademicSessionsScreen } from './src/screens/AcademicSessionsScreen';
 import { ClassesSectionsScreen } from './src/screens/ClassesSectionsScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
+import { DepartmentsScreen } from './src/screens/DepartmentsScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RolesScreen } from './src/screens/RolesScreen';
 import { SchoolProfileScreen } from './src/screens/SchoolProfileScreen';
@@ -61,6 +62,7 @@ function MainApp() {
     'sessions',
     'classes',
     'subjects',
+    'departments',
     'roles',
     'users',
     'theme',
@@ -76,6 +78,7 @@ function MainApp() {
         {activeTab === 'sessions' && <AcademicSessionsScreen />}
         {activeTab === 'classes' && <ClassesSectionsScreen />}
         {activeTab === 'subjects' && <SubjectsScreen />}
+        {activeTab === 'departments' && <DepartmentsScreen />}
         {activeTab === 'roles' && <RolesScreen />}
         {activeTab === 'users' && <UsersScreen />}
         {(activeTab === 'theme' || activeTab === 'setup') && <SchoolProfileScreen />}
