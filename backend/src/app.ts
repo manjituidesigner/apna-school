@@ -1,0 +1,79 @@
+import express, { Request, Response } from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import swaggerUi from 'swagger-ui-express';
+import { swaggerDocument } from './config/swagger';
+import { resolveTenant } from './middleware/tenant';
+
+const env = require('./config/env');
+const { query } = require('./config/db');
+const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+
+const authRoutes = require('./routes/auth.routes');
+const schoolsRoutes = require('./routes/schools.routes');
+const rolesRoutes = require('./routes/roles.routes');
+const usersRoutes = require('./routes/users.routes');
+
+const app = express();
+
+app.use(helmet());
+app.use(
+  cors({
+    origin:
+      env.corsOrigin === '*'
+        ? true
+        : env.corsOrigin.split(',').map((origin: string) => origin.trim()),
+    credentials: true,
+  })
+);
+app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
+app.use(express.json({ limit: '1mb' }));
+app.use(resolveTenant);
+
+async function healthHandler(_req: Request, res: Response) {
+  try {
+    await query('SELECT 1');
+    return res.json({
+      status: 'ok',
+      version: 'v1',
+      database: 'connected',
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    return res.status(503).json({
+      status: 'degraded',
+      version: 'v1',
+      database: 'disconnected',
+      error: err?.message || 'Database unavailable',
+      timestamp: new Date().toISOString(),
+    });
+  }
+}
+
+// Swagger / OpenAPI Documentation
+app.get('/api/v1/docs.json', (_req: Request, res: Response) => res.json(swaggerDocument));
+app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
+// Versioned API v1
+const v1Router = express.Router();
+v1Router.get('/health', healthHandler);
+v1Router.use('/auth', authRoutes);
+v1Router.use('/schools', schoolsRoutes);
+v1Router.use('/roles', rolesRoutes);
+v1Router.use('/users', usersRoutes);
+
+app.use('/api/v1', v1Router);
+
+// Backward-compatible /api/* mount
+app.get('/api/health', healthHandler);
+app.use('/api/auth', authRoutes);
+app.use('/api/schools', schoolsRoutes);
+app.use('/api/roles', rolesRoutes);
+app.use('/api/users', usersRoutes);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+export default app;
+module.exports = app;

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiRequest } from '../services/api';
-import { AuthUser } from '../types/auth';
+import { AuthUser, UserType } from '../types/auth';
 import { useTheme } from './ThemeContext';
 
 const TOKEN_STORAGE_KEY = 'apna_school_token';
@@ -14,10 +14,30 @@ interface RegisterParentInput {
   password: string;
 }
 
+interface SendOtpResponse {
+  success: boolean;
+  phone: string;
+  isNewUser: boolean;
+  devOtp?: string;
+  message: string;
+}
+
+interface VerifyOtpInput {
+  phone: string;
+  otp: string;
+  fullName?: string;
+  userType?: UserType;
+  schoolCode?: string;
+}
+
 interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
   isLoading: boolean;
+  justRegistered: boolean;
+  dismissThanks: () => void;
+  sendOtp: (phone: string) => Promise<SendOtpResponse>;
+  verifyOtp: (input: VerifyOtpInput) => Promise<{ isNewUser: boolean }>;
   login: (identifier: string, password: string) => Promise<void>;
   registerParent: (input: RegisterParentInput) => Promise<void>;
   logout: () => Promise<void>;
@@ -31,7 +51,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [justRegistered, setJustRegistered] = useState(false);
 
+  // Verify stored JWT token on every refresh / app launch
   useEffect(() => {
     (async () => {
       try {
@@ -46,11 +68,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } catch {
         await AsyncStorage.removeItem(TOKEN_STORAGE_KEY);
+        setToken(null);
+        setUser(null);
       } finally {
         setIsLoading(false);
       }
     })();
   }, []);
+
+  async function sendOtp(phone: string): Promise<SendOtpResponse> {
+    return apiRequest<SendOtpResponse>('/auth/send-otp', {
+      method: 'POST',
+      body: JSON.stringify({ phone }),
+    });
+  }
+
+  async function verifyOtp(input: VerifyOtpInput): Promise<{ isNewUser: boolean }> {
+    const res = await apiRequest<{ token: string; user: AuthUser; isNewUser: boolean }>(
+      '/auth/verify-otp',
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }
+    );
+    await AsyncStorage.setItem(TOKEN_STORAGE_KEY, res.token);
+    setToken(res.token);
+    setUser(res.user);
+    if (res.user.schoolTheme) {
+      applyTheme(res.user.schoolTheme);
+    }
+    if (res.isNewUser) {
+      setJustRegistered(true);
+    }
+    return { isNewUser: res.isNewUser };
+  }
 
   async function login(identifier: string, password: string) {
     const res = await apiRequest<{ token: string; user: AuthUser }>('/auth/login', {
@@ -76,13 +127,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (res.user.schoolTheme) {
       applyTheme(res.user.schoolTheme);
     }
+    setJustRegistered(true);
   }
 
   async function logout() {
     await AsyncStorage.removeItem(TOKEN_STORAGE_KEY);
     await resetTheme();
+    setJustRegistered(false);
     setToken(null);
     setUser(null);
+  }
+
+  function dismissThanks() {
+    setJustRegistered(false);
   }
 
   function hasPermission(perm: string): boolean {
@@ -96,7 +153,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, isLoading, login, registerParent, logout, hasPermission }}
+      value={{
+        user,
+        token,
+        isLoading,
+        justRegistered,
+        dismissThanks,
+        sendOtp,
+        verifyOtp,
+        login,
+        registerParent,
+        logout,
+        hasPermission,
+      }}
     >
       {children}
     </AuthContext.Provider>

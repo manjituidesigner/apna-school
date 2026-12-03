@@ -1,0 +1,250 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SchoolStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+}
+
+enum SchoolUserType {
+  SCHOOL_SUPER_ADMIN
+  STAFF
+  PARENT
+  STUDENT
+}
+
+enum BillingCycle {
+  MONTHLY
+  ANNUAL
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  EXPIRED
+  CANCELLED
+}
+
+enum PermissionScope {
+  OWN
+  ASSIGNED_CLASS
+  DEPARTMENT
+  SCHOOL
+}
+
+model PlatformUser {
+  id           String     @id @default(uuid()) @db.Uuid
+  fullName     String     @db.VarChar(120)
+  email        String     @unique @db.VarChar(150)
+  phone        String?    @unique @db.VarChar(30)
+  passwordHash String
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  auditLogs    AuditLog[]
+
+  @@map("platform_users")
+}
+
+model School {
+  id            String               @id @default(uuid()) @db.Uuid
+  name          String               @db.VarChar(150)
+  code          String               @unique @db.VarChar(40)
+  email         String?              @db.VarChar(150)
+  phone         String?              @db.VarChar(30)
+  address       String?
+  logoUrl       String?
+  website       String?
+  themeConfig   Json                 @default("{}")
+  status        SchoolStatus         @default(ACTIVE)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  domains       SchoolDomain[]
+  users         SchoolUser[]
+  roles         Role[]
+  subscriptions SchoolSubscription[]
+  auditLogs     AuditLog[]
+
+  @@index([status])
+  @@map("schools")
+}
+
+model SchoolDomain {
+  id         String   @id @default(uuid()) @db.Uuid
+  schoolId   String   @db.Uuid
+  domain     String   @unique @db.VarChar(255)
+  isPrimary  Boolean  @default(false)
+  isVerified Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@map("school_domains")
+}
+
+model SchoolUser {
+  id           String         @id @default(uuid()) @db.Uuid
+  schoolId     String         @db.Uuid
+  userType     SchoolUserType @default(STAFF)
+  fullName     String         @db.VarChar(120)
+  email        String?        @db.VarChar(150)
+  phone        String?        @db.VarChar(30)
+  passwordHash String
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  school       School         @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  userRoles    UserRole[]
+  auditLogs    AuditLog[]
+
+  @@unique([schoolId, email])
+  @@unique([schoolId, phone])
+  @@index([schoolId, userType])
+  @@map("school_users")
+}
+
+model Role {
+  id              String           @id @default(uuid()) @db.Uuid
+  schoolId        String?          @db.Uuid
+  name            String           @db.VarChar(80)
+  slug            String           @db.VarChar(80)
+  description     String?
+  isSystem        Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  school          School?          @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+
+  @@unique([schoolId, slug])
+  @@index([schoolId])
+  @@map("roles")
+}
+
+model Permission {
+  id              String           @id @default(uuid()) @db.Uuid
+  key             String           @unique @db.VarChar(100)
+  label           String           @db.VarChar(120)
+  moduleKey       String           @db.VarChar(60)
+  action          String           @db.VarChar(40)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  rolePermissions RolePermission[]
+
+  @@index([moduleKey])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String          @id @default(uuid()) @db.Uuid
+  roleId       String          @db.Uuid
+  permissionId String          @db.Uuid
+  scope        PermissionScope @default(SCHOOL)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  role         Role            @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission      @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  id           String     @id @default(uuid()) @db.Uuid
+  schoolUserId String     @db.Uuid
+  roleId       String     @db.Uuid
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  schoolUser   SchoolUser @relation(fields: [schoolUserId], references: [id], onDelete: Cascade)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolUserId, roleId])
+  @@map("user_roles")
+}
+
+model Module {
+  id          String       @id @default(uuid()) @db.Uuid
+  key         String       @unique @db.VarChar(60)
+  name        String       @db.VarChar(100)
+  description String?
+  isCore      Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  planModules PlanModule[]
+
+  @@map("modules")
+}
+
+model SubscriptionPlan {
+  id            String               @id @default(uuid()) @db.Uuid
+  name          String               @db.VarChar(80)
+  slug          String               @unique @db.VarChar(80)
+  monthlyPrice  Decimal              @db.Decimal(10, 2)
+  annualPrice   Decimal              @db.Decimal(10, 2)
+  isActive      Boolean              @default(true)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  planModules   PlanModule[]
+  subscriptions SchoolSubscription[]
+
+  @@map("subscription_plans")
+}
+
+model PlanModule {
+  id        String           @id @default(uuid()) @db.Uuid
+  planId    String           @db.Uuid
+  moduleId  String           @db.Uuid
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  plan      SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  module    Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, moduleId])
+  @@map("plan_modules")
+}
+
+model SchoolSubscription {
+  id           String             @id @default(uuid()) @db.Uuid
+  schoolId     String             @db.Uuid
+  planId       String             @db.Uuid
+  billingCycle BillingCycle       @default(MONTHLY)
+  status       SubscriptionStatus @default(TRIAL)
+  startsAt     DateTime           @default(now())
+  expiresAt    DateTime
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  school       School             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  plan         SubscriptionPlan   @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, status])
+  @@map("school_subscriptions")
+}
+
+model AuditLog {
+  id             String        @id @default(uuid()) @db.Uuid
+  schoolId       String?       @db.Uuid
+  platformUserId String?       @db.Uuid
+  schoolUserId   String?       @db.Uuid
+  action         String        @db.VarChar(100)
+  entity         String        @db.VarChar(80)
+  entityId       String?       @db.VarChar(80)
+  metadata       Json          @default("{}")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  school         School?       @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+  platformUser   PlatformUser? @relation(fields: [platformUserId], references: [id], onDelete: SetNull)
+  schoolUser     SchoolUser?   @relation(fields: [schoolUserId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, createdAt])
+  @@map("audit_logs")
+}

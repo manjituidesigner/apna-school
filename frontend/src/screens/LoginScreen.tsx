@@ -10,54 +10,116 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Building2, Palette, ShieldCheck, Sparkles, Users } from 'lucide-react-native';
+import {
+  Building2,
+  KeyRound,
+  Palette,
+  Phone,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useResponsive } from '../hooks/useResponsive';
 import { FONT_FAMILY, RADIUS, SHADOWS, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { UserType } from '../types/auth';
+
+const USER_TYPE_OPTIONS: { value: UserType; label: string }[] = [
+  { value: 'PARENT', label: 'Parent' },
+  { value: 'SCHOOL_SUPER_ADMIN', label: 'School Admin' },
+  { value: 'STAFF', label: 'Staff / Teacher' },
+  { value: 'SUPER_ADMIN', label: 'Super Admin' },
+];
 
 export function LoginScreen() {
-  const { login, registerParent } = useAuth();
+  const { sendOtp, verifyOtp, login } = useAuth();
   const { theme } = useTheme();
   const { isMobile, isDesktop } = useResponsive();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
 
+  const [authMode, setAuthMode] = useState<'otp' | 'register' | 'password'>('otp');
+  const [otpStep, setOtpStep] = useState<'phone' | 'verify'>('phone');
+
+  // Mobile + OTP fields
+  const [phone, setPhone] = useState('');
+  const [userType, setUserType] = useState<UserType>('PARENT');
+  const [schoolCode, setSchoolCode] = useState('DEMO01');
+  const [otp, setOtp] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [isNewUser, setIsNewUser] = useState(false);
+  const [devOtp, setDevOtp] = useState<string | null>(null);
+
+  // Password login fields
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-
-  // Parent registration fields
-  const [schoolCode, setSchoolCode] = useState('DEMO01');
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSubmit() {
+  async function handleSendOtp() {
+    setError(null);
+    const cleaned = phone.trim().replace(/\s+/g, '');
+    if (cleaned.length < 10) {
+      setError('Please enter a valid 10-digit mobile number');
+      return;
+    }
+    if (authMode === 'register' && fullName.trim().length < 2) {
+      setError('Please enter your full name');
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await sendOtp(cleaned);
+      setIsNewUser(authMode === 'register' ? true : res.isNewUser);
+      setDevOtp(res.devOtp || null);
+      setOtpStep('verify');
+    } catch (err: any) {
+      setError(err?.message || 'Could not send OTP');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp() {
+    setError(null);
+    if (otp.trim().length !== 6) {
+      setError('Please enter the 6-digit OTP shown on screen');
+      return;
+    }
+    if (isNewUser && fullName.trim().length < 2) {
+      setError('Please enter your full name to create your account');
+      return;
+    }
+    setLoading(true);
+    try {
+      await verifyOtp({
+        phone: phone.trim().replace(/\s+/g, ''),
+        otp: otp.trim(),
+        fullName: isNewUser ? fullName.trim() : undefined,
+        userType,
+        schoolCode: userType !== 'SUPER_ADMIN' ? schoolCode.trim() : undefined,
+      });
+    } catch (err: any) {
+      setError(err?.message || 'OTP verification failed');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handlePasswordLogin() {
     setError(null);
     setLoading(true);
     try {
-      if (mode === 'login') {
-        await login(identifier.trim(), password);
-      } else {
-        await registerParent({
-          schoolCode: schoolCode.trim(),
-          fullName: fullName.trim(),
-          phone: phone.trim() || undefined,
-          email: email.trim() || undefined,
-          password,
-        });
-      }
+      await login(identifier.trim(), password);
     } catch (err: any) {
-      setError(err?.message || 'Unable to authenticate');
+      setError(err?.message || 'Unable to sign in');
     } finally {
       setLoading(false);
     }
   }
 
   function fillDemo(demoEmail: string, demoPass: string) {
-    setMode('login');
+    setAuthMode('password');
     setIdentifier(demoEmail);
     setPassword(demoPass);
     setError(null);
@@ -70,20 +132,24 @@ export function LoginScreen() {
           <View style={[styles.logoBadge, { backgroundColor: theme.primary }]}>
             <Text style={[styles.logoText, { color: theme.buttonText }]}>AS</Text>
           </View>
-          <Text style={[TYPOGRAPHY.pageHeading, { color: theme.text }]}>Apna School</Text>
+          <Text style={[TYPOGRAPHY.pageHeading, { color: theme.text }]}>Apna-School</Text>
           <Text style={[TYPOGRAPHY.subheading, { color: theme.textMuted, marginTop: 4 }]}>
-            One App for Schools, Staff & Parents
+            Mobile Login & Instant Registration
           </Text>
         </View>
       ) : (
         <View style={styles.desktopFormHeader}>
           <Text style={[TYPOGRAPHY.pageHeading, { color: theme.text }]}>
-            {mode === 'login' ? 'Sign in to your workspace' : 'Parent Registration'}
+            {authMode === 'otp'
+              ? otpStep === 'phone'
+                ? 'Sign in or Register with Mobile'
+                : 'Verify OTP'
+              : 'Password Sign In'}
           </Text>
           <Text style={[TYPOGRAPHY.subheading, { color: theme.textMuted, marginTop: 6 }]}>
-            {mode === 'login'
-              ? 'Access your school dashboard, staff portal, or parent account.'
-              : 'Join your school using the school code provided by administration.'}
+            {authMode === 'otp'
+              ? 'Enter your mobile number to continue. New users are registered automatically.'
+              : 'Sign in using your email/phone and password.'}
           </Text>
         </View>
       )}
@@ -97,35 +163,53 @@ export function LoginScreen() {
       >
         <View style={[styles.tabRow, { backgroundColor: theme.background }]}>
           <Pressable
-            style={[styles.tabButton, mode === 'login' && { backgroundColor: theme.surface }]}
+            style={[styles.tabButton, authMode === 'otp' && { backgroundColor: theme.surface }]}
             onPress={() => {
-              setMode('login');
+              setAuthMode('otp');
+              setOtpStep('phone');
               setError(null);
             }}
           >
             <Text
               style={[
                 styles.tabText,
-                { color: mode === 'login' ? theme.primary : theme.textMuted },
+                { color: authMode === 'otp' ? theme.primary : theme.textMuted },
               ]}
             >
-              Sign In
+              Sign In (OTP)
             </Text>
           </Pressable>
           <Pressable
-            style={[styles.tabButton, mode === 'register' && { backgroundColor: theme.surface }]}
+            style={[styles.tabButton, authMode === 'register' && { backgroundColor: theme.surface }]}
             onPress={() => {
-              setMode('register');
+              setAuthMode('register');
+              setOtpStep('phone');
               setError(null);
             }}
           >
             <Text
               style={[
                 styles.tabText,
-                { color: mode === 'register' ? theme.primary : theme.textMuted },
+                { color: authMode === 'register' ? theme.primary : theme.textMuted },
               ]}
             >
-              Parent Sign Up
+              Register
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.tabButton, authMode === 'password' && { backgroundColor: theme.surface }]}
+            onPress={() => {
+              setAuthMode('password');
+              setError(null);
+            }}
+          >
+            <Text
+              style={[
+                styles.tabText,
+                { color: authMode === 'password' ? theme.primary : theme.textMuted },
+              ]}
+            >
+              Password
             </Text>
           </Pressable>
         </View>
@@ -136,7 +220,232 @@ export function LoginScreen() {
           </View>
         ) : null}
 
-        {mode === 'login' ? (
+        {authMode === 'otp' || authMode === 'register' ? (
+          otpStep === 'phone' ? (
+            <>
+              {authMode === 'register' ? (
+                <>
+                  <Text style={[styles.label, { color: theme.text }]}>Full Name</Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        borderColor: theme.border,
+                        color: theme.text,
+                        backgroundColor: theme.surfaceMuted,
+                      },
+                    ]}
+                    placeholder="e.g. Manjit Singh"
+                    placeholderTextColor={theme.textMuted}
+                    value={fullName}
+                    onChangeText={setFullName}
+                  />
+                </>
+              ) : null}
+
+              <Text style={[styles.label, { color: theme.text }]}>Mobile Number</Text>
+              <View
+                style={[
+                  styles.inputBox,
+                  {
+                    borderColor: theme.border,
+                    backgroundColor: theme.surfaceMuted,
+                  },
+                ]}
+              >
+                <Phone size={18} color={theme.textMuted} />
+                <TextInput
+                  style={[styles.inputInner, { color: theme.text }]}
+                  placeholder="Enter 10-digit mobile number"
+                  placeholderTextColor={theme.textMuted}
+                  keyboardType="phone-pad"
+                  maxLength={15}
+                  value={phone}
+                  onChangeText={setPhone}
+                />
+              </View>
+
+              <Text style={[styles.label, { color: theme.text }]}>
+                Account Type (for Testing)
+              </Text>
+              <View style={styles.chipWrap}>
+                {USER_TYPE_OPTIONS.map((opt) => {
+                  const active = userType === opt.value;
+                  return (
+                    <Pressable
+                      key={opt.value}
+                      style={[
+                        styles.typeChip,
+                        {
+                          borderColor: active ? theme.primary : theme.border,
+                          backgroundColor: active ? theme.primaryLight : theme.surfaceMuted,
+                        },
+                      ]}
+                      onPress={() => setUserType(opt.value)}
+                    >
+                      <Text
+                        style={[
+                          styles.typeChipText,
+                          { color: active ? theme.primaryDark : theme.textMuted },
+                        ]}
+                      >
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {userType !== 'SUPER_ADMIN' ? (
+                <>
+                  <Text style={[styles.label, { color: theme.text }]}>School Code</Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        borderColor: theme.border,
+                        color: theme.text,
+                        backgroundColor: theme.surfaceMuted,
+                      },
+                    ]}
+                    placeholder="e.g. DEMO01"
+                    placeholderTextColor={theme.textMuted}
+                    autoCapitalize="characters"
+                    value={schoolCode}
+                    onChangeText={setSchoolCode}
+                  />
+                </>
+              ) : null}
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  { backgroundColor: theme.buttonBg },
+                  pressed && styles.pressed,
+                ]}
+                onPress={handleSendOtp}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color={theme.buttonText} />
+                ) : (
+                  <Text style={[styles.primaryBtnText, { color: theme.buttonText }]}>
+                    {authMode === 'register' ? 'Register & Get OTP' : 'Send OTP'}
+                  </Text>
+                )}
+              </Pressable>
+
+              <Pressable
+                style={styles.backLink}
+                onPress={() => {
+                  setAuthMode(authMode === 'register' ? 'otp' : 'register');
+                  setOtpStep('phone');
+                  setError(null);
+                }}
+              >
+                <Text style={[styles.backLinkText, { color: theme.primary }]}>
+                  {authMode === 'register'
+                    ? 'Already have an account? Sign In →'
+                    : "Don't have an account? Register here →"}
+                </Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              {devOtp ? (
+                <View
+                  style={[
+                    styles.otpBanner,
+                    { backgroundColor: theme.primaryLight, borderColor: theme.primary },
+                  ]}
+                >
+                  <KeyRound size={18} color={theme.primaryDark} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.otpBannerTitle, { color: theme.primaryDark }]}>
+                      Testing OTP: {devOtp}
+                    </Text>
+                    <Text style={[styles.otpBannerSub, { color: theme.primaryDark }]}>
+                      {isNewUser
+                        ? 'New mobile number — enter OTP & your name to register.'
+                        : 'Existing account found — enter OTP to sign in.'}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+
+              <Text style={[styles.label, { color: theme.text }]}>Enter 6-Digit OTP</Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    borderColor: theme.border,
+                    color: theme.text,
+                    backgroundColor: theme.surfaceMuted,
+                    letterSpacing: 6,
+                    fontFamily: FONT_FAMILY.bold,
+                  },
+                ]}
+                placeholder="000000"
+                placeholderTextColor={theme.textMuted}
+                keyboardType="number-pad"
+                maxLength={6}
+                value={otp}
+                onChangeText={setOtp}
+              />
+
+              {isNewUser ? (
+                <>
+                  <Text style={[styles.label, { color: theme.text }]}>Your Full Name</Text>
+                  <TextInput
+                    style={[
+                      styles.input,
+                      {
+                        borderColor: theme.border,
+                        color: theme.text,
+                        backgroundColor: theme.surfaceMuted,
+                      },
+                    ]}
+                    placeholder="e.g. Manjit Singh"
+                    placeholderTextColor={theme.textMuted}
+                    value={fullName}
+                    onChangeText={setFullName}
+                  />
+                </>
+              ) : null}
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  { backgroundColor: theme.buttonBg },
+                  pressed && styles.pressed,
+                ]}
+                onPress={handleVerifyOtp}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color={theme.buttonText} />
+                ) : (
+                  <Text style={[styles.primaryBtnText, { color: theme.buttonText }]}>
+                    {isNewUser ? 'Verify & Create Account' : 'Verify & Sign In'}
+                  </Text>
+                )}
+              </Pressable>
+
+              <Pressable
+                style={styles.backLink}
+                onPress={() => {
+                  setOtpStep('phone');
+                  setOtp('');
+                  setError(null);
+                }}
+              >
+                <Text style={[styles.backLinkText, { color: theme.primary }]}>
+                  ← Change Mobile Number
+                </Text>
+              </Pressable>
+            </>
+          )
+        ) : (
           <>
             <Text style={[styles.label, { color: theme.text }]}>Email or Phone</Text>
             <TextInput
@@ -155,10 +464,8 @@ export function LoginScreen() {
               value={identifier}
               onChangeText={setIdentifier}
             />
-          </>
-        ) : (
-          <>
-            <Text style={[styles.label, { color: theme.text }]}>School Code</Text>
+
+            <Text style={[styles.label, { color: theme.text }]}>Password</Text>
             <TextInput
               style={[
                 styles.input,
@@ -168,100 +475,30 @@ export function LoginScreen() {
                   backgroundColor: theme.surfaceMuted,
                 },
               ]}
-              placeholder="e.g. DEMO01"
+              placeholder="Enter password"
               placeholderTextColor={theme.textMuted}
-              autoCapitalize="characters"
-              value={schoolCode}
-              onChangeText={setSchoolCode}
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
             />
 
-            <Text style={[styles.label, { color: theme.text }]}>Parent Full Name</Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  borderColor: theme.border,
-                  color: theme.text,
-                  backgroundColor: theme.surfaceMuted,
-                },
+            <Pressable
+              style={({ pressed }) => [
+                styles.primaryBtn,
+                { backgroundColor: theme.buttonBg },
+                pressed && styles.pressed,
               ]}
-              placeholder="e.g. Priya Verma"
-              placeholderTextColor={theme.textMuted}
-              value={fullName}
-              onChangeText={setFullName}
-            />
-
-            <Text style={[styles.label, { color: theme.text }]}>Phone Number</Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  borderColor: theme.border,
-                  color: theme.text,
-                  backgroundColor: theme.surfaceMuted,
-                },
-              ]}
-              placeholder="10-digit mobile number"
-              placeholderTextColor={theme.textMuted}
-              keyboardType="phone-pad"
-              value={phone}
-              onChangeText={setPhone}
-            />
-
-            <Text style={[styles.label, { color: theme.text }]}>Email (Optional)</Text>
-            <TextInput
-              style={[
-                styles.input,
-                {
-                  borderColor: theme.border,
-                  color: theme.text,
-                  backgroundColor: theme.surfaceMuted,
-                },
-              ]}
-              placeholder="parent@example.com"
-              placeholderTextColor={theme.textMuted}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              value={email}
-              onChangeText={setEmail}
-            />
+              onPress={handlePasswordLogin}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color={theme.buttonText} />
+              ) : (
+                <Text style={[styles.primaryBtnText, { color: theme.buttonText }]}>Sign In</Text>
+              )}
+            </Pressable>
           </>
         )}
-
-        <Text style={[styles.label, { color: theme.text }]}>Password</Text>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              borderColor: theme.border,
-              color: theme.text,
-              backgroundColor: theme.surfaceMuted,
-            },
-          ]}
-          placeholder="Enter password"
-          placeholderTextColor={theme.textMuted}
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-        />
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.primaryBtn,
-            { backgroundColor: theme.buttonBg },
-            pressed && styles.pressed,
-          ]}
-          onPress={handleSubmit}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color={theme.buttonText} />
-          ) : (
-            <Text style={[styles.primaryBtnText, { color: theme.buttonText }]}>
-              {mode === 'login' ? 'Sign In' : 'Create Parent Account'}
-            </Text>
-          )}
-        </Pressable>
       </View>
 
       <View
@@ -271,7 +508,7 @@ export function LoginScreen() {
         ]}
       >
         <Text style={[styles.demoTitle, { color: theme.textMuted }]}>
-          Quick Demo Accounts (Seeded)
+          Quick Demo Accounts (Password Login)
         </Text>
         <View style={styles.demoGrid}>
           <Pressable
@@ -489,7 +726,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   formWrapperDesktop: {
-    maxWidth: 440,
+    maxWidth: 450,
   },
   desktopFormHeader: {
     marginBottom: SPACING.lg,
@@ -537,6 +774,21 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     marginTop: 12,
   },
+  inputBox: {
+    height: 48,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  inputInner: {
+    flex: 1,
+    height: '100%',
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 15,
+  },
   input: {
     height: 48,
     borderWidth: 1,
@@ -544,6 +796,40 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     fontFamily: FONT_FAMILY.regular,
     fontSize: 15,
+  },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 2,
+  },
+  typeChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  typeChipText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 12,
+  },
+  otpBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: SPACING.md,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    marginBottom: SPACING.xs,
+  },
+  otpBannerTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 16,
+  },
+  otpBannerSub: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 12,
+    marginTop: 2,
   },
   primaryBtn: {
     height: 48,
@@ -555,6 +841,15 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 15,
+  },
+  backLink: {
+    alignItems: 'center',
+    marginTop: SPACING.md,
+    paddingVertical: 4,
+  },
+  backLinkText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 13,
   },
   pressed: {
     opacity: 0.86,

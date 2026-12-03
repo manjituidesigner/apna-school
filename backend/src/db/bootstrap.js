@@ -1,0 +1,31 @@
+const migrate = require('./migrate');
+const seed = require('./seed');
+const { query } = require('../config/db');
+
+let bootstrapPromise = null;
+
+async function ensureDatabaseReady() {
+  if (bootstrapPromise) {
+    return bootstrapPromise;
+  }
+
+  bootstrapPromise = (async () => {
+    try {
+      await query(`SELECT 1 FROM otp_verifications LIMIT 1`);
+      const roleCheck = await query(`SELECT COUNT(*)::int AS cnt FROM roles`);
+      if (roleCheck.rows[0].cnt === 0) {
+        await seed();
+      }
+    } catch {
+      await migrate();
+      await seed();
+    }
+  })().catch((err) => {
+    bootstrapPromise = null;
+    throw err;
+  });
+
+  return bootstrapPromise;
+}
+
+module.exports = { ensureDatabaseReady };

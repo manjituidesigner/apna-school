@@ -93,4 +93,23 @@ Every school has:
 
 ### Entry 4 — Responsive Desktop SaaS vs Mobile Auth View (2026-12-03)
 - **Conclusion:** Updated `App.tsx` and `LoginScreen.tsx` so Mobile renders a single-column mobile view while Desktop/Tablet renders a full-screen SaaS Web split-screen layout (left branded hero panel + right centered auth card) with zero narrow-column wrapping on desktop browsers.
-- **Current Phase:** **Phase 0 Complete**. Ready for **Phase 1 (Screen 1: Mobile Number Login + User Type Selection + OTP Verification)** when user says **NEXT**.
+
+### Entry 5 — Prompt 02: Monorepo, Prisma ORM, Shared Packages, Swagger & Frontend Stack Alignment (2026-12-04)
+- **Conclusion:**
+  1. Initialized **npm workspaces** monorepo at root (`package.json`, `tsconfig.base.json`, `.env.example`, `README.md`, `docs/`) preserving unified `frontend/` (Android, iOS & Web) and `backend/`.
+  2. Added `packages/`: `@apna-school/shared-types`, `@apna-school/shared-constants`, `@apna-school/shared-utils`, `@apna-school/shared-validation`, and `@apna-school/ui-tokens`.
+  3. Created **Prisma** foundation schema (`prisma/schema.prisma`) with all 13 core models (`PlatformUser`, `School`, `SchoolDomain`, `SchoolUser`, `Role`, `Permission`, `RolePermission`, `UserRole`, `Module`, `SubscriptionPlan`, `PlanModule`, `SchoolSubscription`, `AuditLog`) + `prisma/seed.ts`.
+  4. Upgraded `backend/` to **TypeScript** (`app.ts`, `server.ts`, `tsconfig.json`) with **Swagger/OpenAPI** (`/api/v1/docs`), versioned `/api/v1/health`, `morgan` logging, `resolveTenant` isolation middleware, and graceful shutdown.
+  5. Added **TanStack Query**, **Zustand** (`useAppStore`), **React Hook Form**, and **Zod** to `frontend/`.
+
+### Entry 6 — Real Mobile + OTP Registration, Persistent JWT & Route Guard (2026-12-04)
+- **Conclusion:**
+  1. Fixed Vercel API URL normalization in `frontend/src/services/api.ts` so `EXPO_PUBLIC_API_URL` without `/api` automatically resolves to `/api/v1`.
+  2. Added `otp_verifications` table + `ensureDatabaseReady()` auto-bootstrap + `POST /api/v1/auth/send-otp` & `POST /api/v1/auth/verify-otp` (displays testing OTP on screen, registers new users in PostgreSQL, issues 30-day JWT).
+  3. Implemented Mobile + OTP Login/Registration UI with **Thanks Popup** (`ModalDialog`), persistent JWT verification on every refresh (`GET /api/v1/auth/me`), and strict route guard blocking all URLs when unauthenticated.
+
+### Entry 7 — Dedicated Register Tab & Auto-Push Workflow Rule (2026-12-04)
+- **Conclusion:**
+  1. Added a dedicated **Register** tab and **"Don't have an account? Register here →"** link right on the 1st page (`LoginScreen.tsx`).
+  2. **Permanent Workflow Rule:** Automatically commit and push every verified change to `origin main` (`https://github.com/manjituidesigner/apna-school.git`) so Vercel stays in sync without waiting for a separate prompt.
+- **Current Phase:** **Phase 1 — Screen 1 (Mobile + OTP Login & Registration)** Complete & Synced.

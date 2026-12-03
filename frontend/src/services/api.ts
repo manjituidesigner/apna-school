@@ -1,16 +1,25 @@
 import { Platform } from 'react-native';
 
+function normalizeApiBase(raw: string): string {
+  const cleaned = raw.trim().replace(/\/+$/, '');
+  if (cleaned.endsWith('/api/v1') || cleaned.endsWith('/api')) {
+    return cleaned;
+  }
+  return `${cleaned}/api/v1`;
+}
+
 function resolveBaseUrl(): string {
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
   if (envUrl) {
-    if (Platform.OS === 'android' && envUrl.includes('localhost')) {
-      return envUrl.replace('localhost', '10.0.2.2');
+    const normalized = normalizeApiBase(envUrl);
+    if (Platform.OS === 'android' && normalized.includes('localhost')) {
+      return normalized.replace('localhost', '10.0.2.2');
     }
-    return envUrl;
+    return normalized;
   }
   return Platform.OS === 'android'
-    ? 'http://10.0.2.2:5000/api'
-    : 'http://localhost:5000/api';
+    ? 'http://10.0.2.2:5000/api/v1'
+    : 'http://localhost:5000/api/v1';
 }
 
 export const API_BASE_URL = resolveBaseUrl();
