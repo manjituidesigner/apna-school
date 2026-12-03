@@ -51,6 +51,17 @@ async function healthHandler(_req: Request, res: Response) {
   }
 }
 
+// Root status route
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    service: 'Apna-School Multi-Tenant SaaS API',
+    status: 'running',
+    version: 'v1',
+    health: '/api/v1/health',
+    docs: '/api/v1/docs',
+  });
+});
+
 // Swagger / OpenAPI Documentation
 app.get('/api/v1/docs.json', (_req: Request, res: Response) => res.json(swaggerDocument));
 app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
