@@ -199,9 +199,9 @@ export function AppShell({
         },
         {
           key: 'parents',
-          label: 'Parents',
+          label: 'Parents & Guardians',
           icon: (c, s) => <Users size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && hasPermission('users:read'),
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('users:read') || hasPermission('guardians.view')),
         },
         {
           key: 'employees',

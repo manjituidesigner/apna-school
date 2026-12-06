@@ -38,6 +38,22 @@ const AVAILABLE_PERMISSIONS = [
   { key: 'students.documents.upload', label: 'Upload Student Documents', group: 'Students' },
   { key: 'students.documents.delete', label: 'Delete Student Documents', group: 'Students' },
   { key: 'students.history.view', label: 'View Student Audit & History', group: 'Students' },
+  { key: 'guardians.view', label: 'View Parents & Guardians', group: 'Guardians' },
+  { key: 'guardians.create', label: 'Create Guardians', group: 'Guardians' },
+  { key: 'guardians.update', label: 'Update Guardians', group: 'Guardians' },
+  { key: 'guardians.archive', label: 'Archive Guardians', group: 'Guardians' },
+  { key: 'guardians.export', label: 'Export Guardian Directory', group: 'Guardians' },
+  { key: 'guardians.relationship.view', label: 'View Guardian Relationships', group: 'Guardians' },
+  { key: 'guardians.relationship.manage', label: 'Manage Guardian Relationships', group: 'Guardians' },
+  { key: 'guardians.invitation.create', label: 'Invite Parents to App', group: 'Guardians' },
+  { key: 'guardians.invitation.resend', label: 'Resend Parent Invitations', group: 'Guardians' },
+  { key: 'guardians.invitation.revoke', label: 'Revoke Parent Invitations', group: 'Guardians' },
+  { key: 'guardians.account.view', label: 'View Parent Account Status', group: 'Guardians' },
+  { key: 'guardians.account.suspend', label: 'Suspend Parent Accounts', group: 'Guardians' },
+  { key: 'guardians.account.reactivate', label: 'Reactivate Parent Accounts', group: 'Guardians' },
+  { key: 'guardians.preferences.manage', label: 'Manage Communication Preferences', group: 'Guardians' },
+  { key: 'guardians.pickup.view', label: 'View Authorized Pickups', group: 'Guardians' },
+  { key: 'guardians.pickup.manage', label: 'Manage Authorized Pickups', group: 'Guardians' },
 ];
 
 const SYSTEM_ROLE_SLUGS = {

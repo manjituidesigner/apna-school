@@ -1381,3 +1381,100 @@ model StudentImportRow {
 
   @@map("student_import_rows")
 }
+
+model GuardianAddress {
+  id               String   @id @default(uuid()) @db.Uuid
+  schoolId         String   @db.Uuid
+  guardianId       String   @unique @db.Uuid
+  currentAddress   String?
+  permanentAddress String?
+  city             String?  @db.VarChar(80)
+  state            String?  @db.VarChar(80)
+  postalCode       String?  @db.VarChar(20)
+  country          String   @default("India") @db.VarChar(80)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("guardian_addresses")
+}
+
+model GuardianInvitation {
+  id          String    @id @default(uuid()) @db.Uuid
+  schoolId    String    @db.Uuid
+  guardianId  String    @db.Uuid
+  tokenHash   String    @unique @db.VarChar(128)
+  channel     String    @default("SMS") @db.VarChar(20)
+  destination String    @db.VarChar(150)
+  status      String    @default("PENDING") @db.VarChar(25)
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdBy   String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+
+  @@index([guardianId, createdAt(sort: Desc)])
+  @@map("guardian_invitations")
+}
+
+model GuardianCommunicationPreference {
+  id                     String   @id @default(uuid()) @db.Uuid
+  schoolId               String   @db.Uuid
+  guardianId             String   @unique @db.Uuid
+  preferredLanguage      String   @default("English") @db.VarChar(40)
+  preferredContactMethod String   @default("MOBILE") @db.VarChar(30)
+  smsNotifications       Boolean  @default(true)
+  emailNotifications     Boolean  @default(true)
+  pushNotifications      Boolean  @default(true)
+  importantAnnouncements Boolean  @default(true)
+  emergencyNotifications Boolean  @default(true)
+  updatedAt              DateTime @updatedAt
+
+  @@map("guardian_communication_preferences")
+}
+
+model GuardianRelationshipHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  guardianId    String   @db.Uuid
+  studentId     String   @db.Uuid
+  action        String   @db.VarChar(40)
+  reason        String?
+  changedBy     String?  @db.Uuid
+  changedByName String?  @db.VarChar(150)
+  createdAt     DateTime @default(now())
+
+  @@map("guardian_relationship_history")
+}
+
+model GuardianAccountHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  guardianId    String   @db.Uuid
+  action        String   @db.VarChar(40)
+  reason        String?
+  changedBy     String?  @db.Uuid
+  changedByName String?  @db.VarChar(150)
+  createdAt     DateTime @default(now())
+
+  @@map("guardian_account_history")
+}
+
+model AuthorizedPickup {
+  id           String    @id @default(uuid()) @db.Uuid
+  schoolId     String    @db.Uuid
+  guardianId   String    @db.Uuid
+  studentId    String?   @db.Uuid
+  personName   String    @db.VarChar(150)
+  relationship String    @db.VarChar(50)
+  mobile       String    @db.VarChar(30)
+  idVerified   Boolean   @default(false)
+  isAuthorized Boolean   @default(true)
+  startDate    DateTime? @db.Date
+  endDate      DateTime? @db.Date
+  notes        String?
+  status       String    @default("ACTIVE") @db.VarChar(25)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("authorized_pickups")
+}

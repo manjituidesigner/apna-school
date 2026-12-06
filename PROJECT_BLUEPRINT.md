@@ -198,3 +198,11 @@ Every school has:
   3. Built `backend/src/routes/students.routes.js` (`/api/v1/school/students/*`, dashboard, directory search/filter/pagination, multi-step create, profile update with audit diff, status transitions with history, guardian linking, document validation/upload/delete, CSV import preview/execute, and audited CSV export).
   4. Built `StudentsScreen.tsx` (7 real KPIs, Directory table/mobile cards, 5-step Add Student wizard, 6-tab Student Profile modal, Class Distribution, and Bulk CSV Import) and wired into `App.tsx` (`students` tab).
 - **Current Phase:** **Phase 4 — Student Directory & Profile Management** Complete & Synced. Ready for **NEXT**.
+
+### Entry 21 — Prompt 16: Parent & Guardian Management Module (2026-12-06)
+- **Conclusion:**
+  1. Extended `guardians` and `student_guardians` and added `guardian_addresses`, `guardian_invitations` (SHA-256 hashed single-use tokens), `guardian_communication_preferences`, `guardian_relationship_history`, `guardian_account_history`, and `authorized_pickups` in `migrate.js`, `bootstrap.js`, and `prisma/schema.prisma`.
+  2. Added 16 granular `guardians.*` RBAC permissions in `backend/src/constants/permissions.js`.
+  3. Built `backend/src/routes/guardians.routes.js` (`/api/v1/school/guardians/*` dashboard, directory, profile, multi-student relationships with history, hashed invitations + resend/revoke, account suspend/reactivate, communication preferences, authorized pickups with auto-expiry, and CSV export).
+  4. Built `GuardiansScreen.tsx` and wired into `AppShell.tsx` & `App.tsx` (`parents` tab).
+- **Current Phase:** **Phase 4 — Parent & Guardian Management** Complete & Synced. Ready for **NEXT**.

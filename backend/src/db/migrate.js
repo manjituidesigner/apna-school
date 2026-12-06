@@ -1166,6 +1166,110 @@ CREATE TABLE IF NOT EXISTS student_import_rows (
   status VARCHAR(25) NOT NULL DEFAULT 'VALID',
   error_message TEXT
 );
+
+-- ==================== PROMPT 16: PARENT & GUARDIAN MANAGEMENT ====================
+
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS first_name VARCHAR(80);
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS middle_name VARCHAR(80);
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS last_name VARCHAR(80);
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS gender VARCHAR(20);
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS dob DATE;
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS photo_url TEXT;
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS alt_mobile VARCHAR(30);
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS preferred_contact_method VARCHAR(30) DEFAULT 'MOBILE';
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(40) DEFAULT 'English';
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS account_status VARCHAR(25) NOT NULL DEFAULT 'NOT_ACTIVATED';
+ALTER TABLE guardians ADD COLUMN IF NOT EXISTS status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE';
+
+ALTER TABLE student_guardians ADD COLUMN IF NOT EXISTS contact_priority INT NOT NULL DEFAULT 1;
+ALTER TABLE student_guardians ADD COLUMN IF NOT EXISTS status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE';
+
+CREATE TABLE IF NOT EXISTS guardian_addresses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  guardian_id UUID NOT NULL UNIQUE REFERENCES guardians(id) ON DELETE CASCADE,
+  current_address TEXT,
+  permanent_address TEXT,
+  city VARCHAR(80),
+  state VARCHAR(80),
+  postal_code VARCHAR(20),
+  country VARCHAR(80) NOT NULL DEFAULT 'India',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS guardian_invitations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  guardian_id UUID NOT NULL REFERENCES guardians(id) ON DELETE CASCADE,
+  token_hash VARCHAR(128) NOT NULL UNIQUE,
+  channel VARCHAR(20) NOT NULL DEFAULT 'SMS',
+  destination VARCHAR(150) NOT NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'PENDING'
+    CHECK (status IN ('PENDING', 'SENT', 'DELIVERED', 'ACCEPTED', 'EXPIRED', 'REVOKED', 'FAILED')),
+  expires_at TIMESTAMPTZ NOT NULL,
+  accepted_at TIMESTAMPTZ,
+  revoked_at TIMESTAMPTZ,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_guardian_invitations_guardian ON guardian_invitations(guardian_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS guardian_communication_preferences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  guardian_id UUID NOT NULL UNIQUE REFERENCES guardians(id) ON DELETE CASCADE,
+  preferred_language VARCHAR(40) NOT NULL DEFAULT 'English',
+  preferred_contact_method VARCHAR(30) NOT NULL DEFAULT 'MOBILE',
+  sms_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+  email_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+  push_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+  important_announcements BOOLEAN NOT NULL DEFAULT TRUE,
+  emergency_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS guardian_relationship_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  guardian_id UUID NOT NULL REFERENCES guardians(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  action VARCHAR(40) NOT NULL,
+  reason TEXT,
+  changed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  changed_by_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS guardian_account_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  guardian_id UUID NOT NULL REFERENCES guardians(id) ON DELETE CASCADE,
+  action VARCHAR(40) NOT NULL,
+  reason TEXT,
+  changed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  changed_by_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS authorized_pickups (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  guardian_id UUID NOT NULL REFERENCES guardians(id) ON DELETE CASCADE,
+  student_id UUID REFERENCES students(id) ON DELETE SET NULL,
+  person_name VARCHAR(150) NOT NULL,
+  relationship VARCHAR(50) NOT NULL,
+  mobile VARCHAR(30) NOT NULL,
+  id_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  is_authorized BOOLEAN NOT NULL DEFAULT TRUE,
+  start_date DATE,
+  end_date DATE,
+  notes TEXT,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'EXPIRED', 'REVOKED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 async function migrate() {
