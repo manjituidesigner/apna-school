@@ -24,6 +24,8 @@ const employeesRoutes = require('./routes/employees.routes');
 const designationsRoutes = require('./routes/designations.routes');
 const calendarRoutes = require('./routes/calendar.routes');
 const settingsRoutes = require('./routes/settings.routes');
+const admissionsRoutes = require('./routes/admissions.routes');
+const admissionsPublicRoutes = require('./routes/admissionsPublic.routes');
 
 const app = express();
 
@@ -89,6 +91,8 @@ v1Router.use('/school/departments', departmentsRoutes);
 v1Router.use('/school', designationsRoutes);
 v1Router.use('/school', calendarRoutes);
 v1Router.use('/school', settingsRoutes);
+v1Router.use('/school/admissions', admissionsRoutes);
+v1Router.use('/public/admissions', admissionsPublicRoutes);
 v1Router.use('/school', employeesRoutes);
 v1Router.use('/school', classesRoutes);
 v1Router.use('/school', subjectsRoutes);
@@ -108,6 +112,8 @@ app.use('/api/school/departments', departmentsRoutes);
 app.use('/api/school', designationsRoutes);
 app.use('/api/school', calendarRoutes);
 app.use('/api/school', settingsRoutes);
+app.use('/api/school/admissions', admissionsRoutes);
+app.use('/api/public/admissions', admissionsPublicRoutes);
 app.use('/api/school', employeesRoutes);
 app.use('/api/school', classesRoutes);
 app.use('/api/school', subjectsRoutes);

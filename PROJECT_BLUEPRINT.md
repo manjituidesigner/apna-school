@@ -182,3 +182,11 @@ Every school has:
   3. Built `backend/src/routes/settings.routes.js` (`/api/v1/school/settings`, section `PUT` endpoints, `POST /settings/export-request`, `POST /settings/reset`, `GET /settings/audit-history`) enforcing platform security bounds, RBAC, tenant isolation, and transactional audit logging.
   4. Built `frontend/src/utils/localization.ts` (centralized EN/HI/PA translations, currency/number/date/timezone formatters, per-user language preference) and `SchoolSettingsScreen.tsx` (12-section desktop sidebar / mobile horizontal nav, Overview completion tracker, all settings forms, unsaved changes banner, Reset confirmation, Audit History), wired into `App.tsx` (`setup` tab).
 - **Current Phase:** **Phase 3 — Screen 11 (School Settings & Configuration)** Complete & Synced. Ready for **NEXT** (Student Admission & Registration).
+
+### Entry 19 — Prompt 14: Student Admission & Registration Module (2026-12-06)
+- **Conclusion:**
+  1. Extended `students` and added `guardians`, `student_guardians`, `student_enrollments`, `admission_campaigns`, `admission_campaign_classes`, `admission_sequences`, `admission_applications`, `admission_applicants`, `admission_guardians`, `admission_application_addresses`, `admission_previous_schools`, `admission_documents`, `admission_review_notes`, `admission_status_history` in `migrate.js`, `bootstrap.js`, and `prisma/schema.prisma`.
+  2. Added 16 granular `admissions.*` RBAC permissions in `backend/src/constants/permissions.js`.
+  3. Built `backend/src/utils/admissionHelpers.js` (concurrency-safe `admission_sequences`, state machine transitions, MIME/size/extension doc validator, `FOR UPDATE` class capacity checker), `backend/src/routes/admissions.routes.js`, and rate-limited `backend/src/routes/admissionsPublic.routes.js`.
+  4. Built `AdmissionsScreen.tsx` (7 real KPIs, Overview, Campaigns, Applications Directory + Detail/Review Modal + Document Verification + Atomic Idempotent Enrollment + Guardian Invite, Seat Capacity, Public Portal Link) and wired into `AppShell.tsx` & `App.tsx`.
+- **Current Phase:** **Phase 4 — Student Admission & Registration** Complete & Synced. Ready for **NEXT**.

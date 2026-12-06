@@ -27,6 +27,7 @@ import {
   Settings,
   ShieldCheck,
   UserCheck,
+  UserPlus,
   Users,
   Utensils,
   X,
@@ -50,6 +51,7 @@ export type AppTab =
   | 'roles'
   | 'users'
   | 'theme'
+  | 'admissions'
   | 'students'
   | 'parents'
   | 'attendance'
@@ -183,6 +185,12 @@ export function AppShell({
       id: 'academics',
       title: 'Academics & People',
       items: [
+        {
+          key: 'admissions',
+          label: 'Admissions',
+          icon: (c, s) => <UserPlus size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('admissions.view')),
+        },
         {
           key: 'students',
           label: 'Students',

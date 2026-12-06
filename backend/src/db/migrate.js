@@ -851,6 +851,221 @@ CREATE TABLE IF NOT EXISTS school_setting_history (
 );
 
 CREATE INDEX IF NOT EXISTS idx_school_setting_history_school ON school_setting_history(school_id, created_at DESC);
+
+-- ==================== PROMPT 14: STUDENT ADMISSION & REGISTRATION ====================
+
+ALTER TABLE students ADD COLUMN IF NOT EXISTS dob DATE;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS gender VARCHAR(20);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS blood_group VARCHAR(15);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS nationality VARCHAR(60);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS class_id UUID REFERENCES classes(id) ON DELETE SET NULL;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS section_id UUID REFERENCES class_sections(id) ON DELETE SET NULL;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS photo_url TEXT;
+
+CREATE TABLE IF NOT EXISTS guardians (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  full_name VARCHAR(150) NOT NULL,
+  mobile VARCHAR(30) NOT NULL,
+  email VARCHAR(150),
+  occupation VARCHAR(120),
+  user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  invitation_status VARCHAR(30) NOT NULL DEFAULT 'NOT_INVITED',
+  invited_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, mobile)
+);
+
+CREATE TABLE IF NOT EXISTS student_guardians (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  guardian_id UUID NOT NULL REFERENCES guardians(id) ON DELETE CASCADE,
+  relationship VARCHAR(50) NOT NULL DEFAULT 'Guardian',
+  is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+  is_emergency BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (student_id, guardian_id)
+);
+
+CREATE TABLE IF NOT EXISTS student_enrollments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+  academic_session_id UUID NOT NULL REFERENCES academic_sessions(id) ON DELETE RESTRICT,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE RESTRICT,
+  section_id UUID REFERENCES class_sections(id) ON DELETE SET NULL,
+  roll_no VARCHAR(30),
+  status VARCHAR(30) NOT NULL DEFAULT 'ENROLLED',
+  enrolled_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (student_id, academic_session_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_enrollments_lookup ON student_enrollments(school_id, academic_session_id, class_id);
+
+CREATE TABLE IF NOT EXISTS admission_campaigns (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID NOT NULL REFERENCES academic_sessions(id) ON DELETE RESTRICT,
+  name VARCHAR(180) NOT NULL,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  start_time VARCHAR(20) NOT NULL DEFAULT '00:00',
+  end_time VARCHAR(20) NOT NULL DEFAULT '23:59',
+  max_capacity INT,
+  application_fee NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  currency VARCHAR(15) NOT NULL DEFAULT 'INR',
+  instructions TEXT,
+  status VARCHAR(25) NOT NULL DEFAULT 'DRAFT'
+    CHECK (status IN ('DRAFT', 'SCHEDULED', 'ACTIVE', 'PAUSED', 'CLOSED', 'ARCHIVED')),
+  form_config JSONB NOT NULL DEFAULT '{}'::jsonb,
+  required_documents JSONB NOT NULL DEFAULT '["BIRTH_CERTIFICATE","STUDENT_PHOTO"]'::jsonb,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_adm_campaigns_school ON admission_campaigns(school_id, status);
+
+CREATE TABLE IF NOT EXISTS admission_campaign_classes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  campaign_id UUID NOT NULL REFERENCES admission_campaigns(id) ON DELETE CASCADE,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  seat_limit INT NOT NULL DEFAULT 40,
+  UNIQUE (campaign_id, class_id)
+);
+
+CREATE TABLE IF NOT EXISTS admission_sequences (
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  year_num INT NOT NULL,
+  last_seq INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (school_id, year_num)
+);
+
+CREATE TABLE IF NOT EXISTS admission_applications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  campaign_id UUID NOT NULL REFERENCES admission_campaigns(id) ON DELETE RESTRICT,
+  academic_session_id UUID NOT NULL REFERENCES academic_sessions(id) ON DELETE RESTRICT,
+  applying_class_id UUID NOT NULL REFERENCES classes(id) ON DELETE RESTRICT,
+  application_number VARCHAR(40) NOT NULL,
+  public_tracking_token VARCHAR(64) NOT NULL,
+  source VARCHAR(20) NOT NULL DEFAULT 'INTERNAL' CHECK (source IN ('INTERNAL', 'PUBLIC')),
+  override_period BOOLEAN NOT NULL DEFAULT FALSE,
+  status VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
+    CHECK (status IN ('DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'DOCUMENTS_PENDING', 'SHORTLISTED', 'WAITLISTED', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'ENROLLED')),
+  assigned_reviewer_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  fee_amount NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  fee_currency VARCHAR(15) NOT NULL DEFAULT 'INR',
+  fee_payment_status VARCHAR(25) NOT NULL DEFAULT 'NOT_REQUIRED'
+    CHECK (fee_payment_status IN ('NOT_REQUIRED', 'PENDING', 'PAID', 'WAIVED')),
+  submitted_at TIMESTAMPTZ,
+  decided_at TIMESTAMPTZ,
+  decision_reason TEXT,
+  enrolled_student_id UUID REFERENCES students(id) ON DELETE SET NULL,
+  enrollment_idempotency_key VARCHAR(120),
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, application_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_adm_apps_school_status ON admission_applications(school_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_adm_apps_campaign ON admission_applications(campaign_id, applying_class_id);
+
+CREATE TABLE IF NOT EXISTS admission_applicants (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  application_id UUID NOT NULL UNIQUE REFERENCES admission_applications(id) ON DELETE CASCADE,
+  first_name VARCHAR(80) NOT NULL,
+  middle_name VARCHAR(80),
+  last_name VARCHAR(80) NOT NULL,
+  dob DATE NOT NULL,
+  gender VARCHAR(20) NOT NULL,
+  blood_group VARCHAR(15),
+  nationality VARCHAR(60) DEFAULT 'Indian',
+  photo_url TEXT,
+  emergency_contact VARCHAR(30),
+  educational_support TEXT,
+  medical_notes TEXT,
+  medical_consent BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS admission_guardians (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  application_id UUID NOT NULL REFERENCES admission_applications(id) ON DELETE CASCADE,
+  full_name VARCHAR(150) NOT NULL,
+  relationship VARCHAR(50) NOT NULL,
+  mobile VARCHAR(30) NOT NULL,
+  email VARCHAR(150),
+  occupation VARCHAR(120),
+  is_primary BOOLEAN NOT NULL DEFAULT FALSE,
+  is_emergency BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS admission_application_addresses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  application_id UUID NOT NULL UNIQUE REFERENCES admission_applications(id) ON DELETE CASCADE,
+  current_address TEXT NOT NULL,
+  permanent_address TEXT,
+  same_as_current BOOLEAN NOT NULL DEFAULT FALSE,
+  city VARCHAR(80) NOT NULL,
+  state VARCHAR(80) NOT NULL,
+  postal_code VARCHAR(20) NOT NULL,
+  country VARCHAR(80) NOT NULL DEFAULT 'India'
+);
+
+CREATE TABLE IF NOT EXISTS admission_previous_schools (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  application_id UUID NOT NULL UNIQUE REFERENCES admission_applications(id) ON DELETE CASCADE,
+  school_name VARCHAR(180),
+  previous_class VARCHAR(60),
+  previous_session VARCHAR(40),
+  school_address TEXT,
+  tc_available BOOLEAN NOT NULL DEFAULT FALSE,
+  school_contact VARCHAR(30)
+);
+
+CREATE TABLE IF NOT EXISTS admission_documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  application_id UUID NOT NULL REFERENCES admission_applications(id) ON DELETE CASCADE,
+  document_type VARCHAR(60) NOT NULL,
+  file_name VARCHAR(255),
+  file_url TEXT,
+  mime_type VARCHAR(100),
+  file_size INT,
+  status VARCHAR(30) NOT NULL DEFAULT 'NOT_UPLOADED'
+    CHECK (status IN ('NOT_UPLOADED', 'UPLOADED', 'UNDER_VERIFICATION', 'VERIFIED', 'REJECTED', 'REPLACEMENT_REQUIRED')),
+  verified_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  verified_at TIMESTAMPTZ,
+  rejection_reason TEXT,
+  uploaded_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS admission_review_notes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  application_id UUID NOT NULL REFERENCES admission_applications(id) ON DELETE CASCADE,
+  note_text TEXT NOT NULL,
+  visibility VARCHAR(20) NOT NULL DEFAULT 'INTERNAL_ONLY',
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_by_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS admission_status_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  application_id UUID NOT NULL REFERENCES admission_applications(id) ON DELETE CASCADE,
+  from_status VARCHAR(30),
+  to_status VARCHAR(30) NOT NULL,
+  reason TEXT,
+  changed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  changed_by_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 async function migrate() {

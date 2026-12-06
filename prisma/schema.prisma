@@ -1001,3 +1001,249 @@ model SchoolSettingHistory {
   @@index([schoolId, createdAt(sort: Desc)])
   @@map("school_setting_history")
 }
+
+model Guardian {
+  id               String            @id @default(uuid()) @db.Uuid
+  schoolId         String            @db.Uuid
+  fullName         String            @db.VarChar(150)
+  mobile           String            @db.VarChar(30)
+  email            String?           @db.VarChar(150)
+  occupation       String?           @db.VarChar(120)
+  userId           String?           @db.Uuid
+  invitationStatus String            @default("NOT_INVITED") @db.VarChar(30)
+  invitedAt        DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  students         StudentGuardian[]
+
+  @@unique([schoolId, mobile])
+  @@map("guardians")
+}
+
+model StudentGuardian {
+  id           String   @id @default(uuid()) @db.Uuid
+  schoolId     String   @db.Uuid
+  studentId    String   @db.Uuid
+  guardianId   String   @db.Uuid
+  relationship String   @default("Guardian") @db.VarChar(50)
+  isPrimary    Boolean  @default(false)
+  isEmergency  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  guardian     Guardian @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, guardianId])
+  @@map("student_guardians")
+}
+
+model StudentEnrollment {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  studentId         String   @db.Uuid
+  academicSessionId String   @db.Uuid
+  classId           String   @db.Uuid
+  sectionId         String?  @db.Uuid
+  rollNo            String?  @db.VarChar(30)
+  status            String   @default("ENROLLED") @db.VarChar(30)
+  enrolledAt        DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  @@unique([studentId, academicSessionId])
+  @@index([schoolId, academicSessionId, classId])
+  @@map("student_enrollments")
+}
+
+model AdmissionCampaign {
+  id                String                   @id @default(uuid()) @db.Uuid
+  schoolId          String                   @db.Uuid
+  academicSessionId String                   @db.Uuid
+  name              String                   @db.VarChar(180)
+  startDate         DateTime                 @db.Date
+  endDate           DateTime                 @db.Date
+  startTime         String                   @default("00:00") @db.VarChar(20)
+  endTime           String                   @default("23:59") @db.VarChar(20)
+  maxCapacity       Int?
+  applicationFee    Decimal                  @default(0) @db.Decimal(10, 2)
+  currency          String                   @default("INR") @db.VarChar(15)
+  instructions      String?
+  status            String                   @default("DRAFT") @db.VarChar(25)
+  formConfig        Json                     @default("{}")
+  requiredDocuments Json                     @default("[\"BIRTH_CERTIFICATE\",\"STUDENT_PHOTO\"]")
+  createdBy         String?                  @db.Uuid
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  classes           AdmissionCampaignClass[]
+  applications      AdmissionApplication[]
+
+  @@index([schoolId, status])
+  @@map("admission_campaigns")
+}
+
+model AdmissionCampaignClass {
+  id         String            @id @default(uuid()) @db.Uuid
+  campaignId String            @db.Uuid
+  classId    String            @db.Uuid
+  seatLimit  Int               @default(40)
+  campaign   AdmissionCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, classId])
+  @@map("admission_campaign_classes")
+}
+
+model AdmissionSequence {
+  schoolId String @db.Uuid
+  yearNum  Int
+  lastSeq  Int    @default(0)
+
+  @@id([schoolId, yearNum])
+  @@map("admission_sequences")
+}
+
+model AdmissionApplication {
+  id                       String                        @id @default(uuid()) @db.Uuid
+  schoolId                 String                        @db.Uuid
+  campaignId               String                        @db.Uuid
+  academicSessionId        String                        @db.Uuid
+  applyingClassId          String                        @db.Uuid
+  applicationNumber        String                        @db.VarChar(40)
+  publicTrackingToken      String                        @db.VarChar(64)
+  source                   String                        @default("INTERNAL") @db.VarChar(20)
+  overridePeriod           Boolean                       @default(false)
+  status                   String                        @default("DRAFT") @db.VarChar(30)
+  assignedReviewerId       String?                       @db.Uuid
+  feeAmount                Decimal                       @default(0) @db.Decimal(10, 2)
+  feeCurrency              String                        @default("INR") @db.VarChar(15)
+  feePaymentStatus         String                        @default("NOT_REQUIRED") @db.VarChar(25)
+  submittedAt              DateTime?
+  decidedAt                DateTime?
+  decisionReason           String?
+  enrolledStudentId        String?                       @db.Uuid
+  enrollmentIdempotencyKey String?                       @db.VarChar(120)
+  createdBy                String?                       @db.Uuid
+  createdAt                DateTime                      @default(now())
+  updatedAt                DateTime                      @updatedAt
+  campaign                 AdmissionCampaign             @relation(fields: [campaignId], references: [id], onDelete: Restrict)
+  applicant                AdmissionApplicant?
+  guardians                AdmissionGuardian[]
+  address                  AdmissionApplicationAddress?
+  previousSchool           AdmissionPreviousSchool?
+  documents                AdmissionDocument[]
+  notes                    AdmissionReviewNote[]
+  statusHistory            AdmissionStatusHistory[]
+
+  @@unique([schoolId, applicationNumber])
+  @@index([schoolId, status, createdAt(sort: Desc)])
+  @@index([campaignId, applyingClassId])
+  @@map("admission_applications")
+}
+
+model AdmissionApplicant {
+  id                 String               @id @default(uuid()) @db.Uuid
+  applicationId      String               @unique @db.Uuid
+  firstName          String               @db.VarChar(80)
+  middleName         String?              @db.VarChar(80)
+  lastName           String               @db.VarChar(80)
+  dob                DateTime             @db.Date
+  gender             String               @db.VarChar(20)
+  bloodGroup         String?              @db.VarChar(15)
+  nationality        String?              @default("Indian") @db.VarChar(60)
+  photoUrl           String?
+  emergencyContact   String?              @db.VarChar(30)
+  educationalSupport String?
+  medicalNotes       String?
+  medicalConsent     Boolean              @default(false)
+  application        AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("admission_applicants")
+}
+
+model AdmissionGuardian {
+  id            String               @id @default(uuid()) @db.Uuid
+  applicationId String               @db.Uuid
+  fullName      String               @db.VarChar(150)
+  relationship  String               @db.VarChar(50)
+  mobile        String               @db.VarChar(30)
+  email         String?              @db.VarChar(150)
+  occupation    String?              @db.VarChar(120)
+  isPrimary     Boolean              @default(false)
+  isEmergency   Boolean              @default(false)
+  application   AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("admission_guardians")
+}
+
+model AdmissionApplicationAddress {
+  id               String               @id @default(uuid()) @db.Uuid
+  applicationId    String               @unique @db.Uuid
+  currentAddress   String
+  permanentAddress String?
+  sameAsCurrent    Boolean              @default(false)
+  city             String               @db.VarChar(80)
+  state            String               @db.VarChar(80)
+  postalCode       String               @db.VarChar(20)
+  country          String               @default("India") @db.VarChar(80)
+  application      AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("admission_application_addresses")
+}
+
+model AdmissionPreviousSchool {
+  id              String               @id @default(uuid()) @db.Uuid
+  applicationId   String               @unique @db.Uuid
+  schoolName      String?              @db.VarChar(180)
+  previousClass   String?              @db.VarChar(60)
+  previousSession String?              @db.VarChar(40)
+  schoolAddress   String?
+  tcAvailable     Boolean              @default(false)
+  schoolContact   String?              @db.VarChar(30)
+  application     AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("admission_previous_schools")
+}
+
+model AdmissionDocument {
+  id              String               @id @default(uuid()) @db.Uuid
+  schoolId        String               @db.Uuid
+  applicationId   String               @db.Uuid
+  documentType    String               @db.VarChar(60)
+  fileName        String?              @db.VarChar(255)
+  fileUrl         String?
+  mimeType        String?              @db.VarChar(100)
+  fileSize        Int?
+  status          String               @default("NOT_UPLOADED") @db.VarChar(30)
+  verifiedBy      String?              @db.Uuid
+  verifiedAt      DateTime?
+  rejectionReason String?
+  uploadedAt      DateTime?
+  application     AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("admission_documents")
+}
+
+model AdmissionReviewNote {
+  id            String               @id @default(uuid()) @db.Uuid
+  schoolId      String               @db.Uuid
+  applicationId String               @db.Uuid
+  noteText      String
+  visibility    String               @default("INTERNAL_ONLY") @db.VarChar(20)
+  createdBy     String?              @db.Uuid
+  createdByName String?              @db.VarChar(150)
+  createdAt     DateTime             @default(now())
+  application   AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("admission_review_notes")
+}
+
+model AdmissionStatusHistory {
+  id            String               @id @default(uuid()) @db.Uuid
+  schoolId      String               @db.Uuid
+  applicationId String               @db.Uuid
+  fromStatus    String?              @db.VarChar(30)
+  toStatus      String               @db.VarChar(30)
+  reason        String?
+  changedBy     String?              @db.Uuid
+  changedByName String?              @db.VarChar(150)
+  createdAt     DateTime             @default(now())
+  application   AdmissionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@map("admission_status_history")
+}

@@ -16,6 +16,7 @@ import { CheckCircle2, Sparkles } from 'lucide-react-native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AcademicSessionsScreen } from './src/screens/AcademicSessionsScreen';
+import { AdmissionsScreen } from './src/screens/AdmissionsScreen';
 import { CalendarScreen } from './src/screens/CalendarScreen';
 import { ClassesSectionsScreen } from './src/screens/ClassesSectionsScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
@@ -74,6 +75,7 @@ function MainApp() {
     'users',
     'theme',
     'setup',
+    'admissions',
   ];
   const isComingSoon = !implementedTabs.includes(activeTab);
 
@@ -93,6 +95,7 @@ function MainApp() {
         {activeTab === 'users' && <UsersScreen />}
         {activeTab === 'theme' && <SchoolProfileScreen />}
         {activeTab === 'setup' && <SchoolSettingsScreen onNavigate={setActiveTab} />}
+        {activeTab === 'admissions' && <AdmissionsScreen />}
         {isComingSoon ? (
           <Card>
             <EmptyState
