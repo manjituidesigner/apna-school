@@ -167,3 +167,10 @@ Every school has:
   2. Built `backend/src/routes/designations.routes.js` (`/api/v1/school/designations/*`, `summary`, `hierarchy`, `employees`, `history`, `designation-grades`, and `PUT /employees/:employeeId/designation`) with transaction-safe history tracking and tenant isolation.
   3. Built `DesignationsScreen.tsx` (6 real KPIs, Directory & Reporting Hierarchy views, Quick Templates, Grades Manager, Create/Edit Modal, and 3-tab Designation Details + Employee Mapping) and wired into `AppShell` & `App.tsx`.
 - **Current Phase:** **Phase 3 — Screen 09 (Designations & Job Titles)** Complete & Synced. Ready for **NEXT** (School Calendar & Holidays Management).
+
+### Entry 17 — Prompt 12: Screen 10 School Calendar & Holidays Management (2026-12-06)
+- **Conclusion:**
+  1. Added `school_holidays`, `school_holiday_classes`, `school_holiday_departments`, `school_working_days`, `special_working_days`, `school_vacations`, and `school_timings` in `migrate.js`, `bootstrap.js`, and `prisma/schema.prisma`.
+  2. Built `backend/src/routes/calendar.routes.js` (`/api/v1/school/calendar/*`, `/holidays/*`, `/working-days`, `/special-working-days/*`, `/vacations/*`) with overlap detection warning, transaction safety, and strict `school_id` tenant isolation.
+  3. Built `CalendarScreen.tsx` (6 real KPIs, Month/Week/Year views, Selected Date Agenda, Holiday Directory with Indian templates + CSV import/export + duplicate/archive/delete, Working Days policy, Special Working Days, Vacations, and School Timings) and wired into `AppShell` & `App.tsx`.
+- **Current Phase:** **Phase 3 — Screen 10 (School Calendar & Holidays)** Complete & Synced. Ready for **NEXT** (School Settings & Configuration).

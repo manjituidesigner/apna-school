@@ -46,6 +46,7 @@ export type AppTab =
   | 'departments'
   | 'employees'
   | 'designations'
+  | 'calendar'
   | 'roles'
   | 'users'
   | 'theme'
@@ -157,6 +158,12 @@ export function AppShell({
           label: 'Designations',
           icon: (c, s) => <Award size={s} color={c} strokeWidth={1.9} />,
           visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('roles:manage')),
+        },
+        {
+          key: 'calendar',
+          label: 'School Calendar',
+          icon: (c, s) => <Calendar size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin,
         },
         {
           key: 'classes',

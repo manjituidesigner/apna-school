@@ -580,6 +580,86 @@ model EmployeeDesignationHistory {
   @@map("employee_designation_history")
 }
 
+model SchoolHoliday {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  academicSessionId String?  @db.Uuid
+  name              String   @db.VarChar(150)
+  category          String   @default("CUSTOM") @db.VarChar(40)
+  startDate         DateTime @db.Date
+  endDate           DateTime @db.Date
+  description       String?
+  colour            String?  @default("#EF4444") @db.VarChar(20)
+  scope             String   @default("ALL") @db.VarChar(20)
+  notifyParents     Boolean  @default(false)
+  notifyStaff       Boolean  @default(false)
+  status            String   @default("ACTIVE") @db.VarChar(20)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([schoolId, startDate, endDate])
+  @@map("school_holidays")
+}
+
+model SchoolWorkingDay {
+  id        String   @id @default(uuid()) @db.Uuid
+  schoolId  String   @db.Uuid
+  dayOfWeek Int
+  dayName   String   @db.VarChar(20)
+  dayType   String   @default("WORKING") @db.VarChar(30)
+  updatedAt DateTime @updatedAt
+
+  @@unique([schoolId, dayOfWeek])
+  @@map("school_working_days")
+}
+
+model SpecialWorkingDay {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  academicSessionId String?  @db.Uuid
+  title             String   @db.VarChar(150)
+  workDate          DateTime @db.Date
+  workingHours      String?  @default("08:00 - 14:00") @db.VarChar(40)
+  reason            String?
+  status            String   @default("ACTIVE") @db.VarChar(20)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("special_working_days")
+}
+
+model SchoolVacation {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  academicSessionId String?  @db.Uuid
+  name              String   @db.VarChar(150)
+  vacationType      String   @default("SUMMER") @db.VarChar(30)
+  startDate         DateTime @db.Date
+  endDate           DateTime @db.Date
+  description       String?
+  status            String   @default("ACTIVE") @db.VarChar(20)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("school_vacations")
+}
+
+model SchoolTiming {
+  id               String   @id @default(uuid()) @db.Uuid
+  schoolId         String   @db.Uuid
+  timingType       String   @default("WEEKDAY") @db.VarChar(30)
+  openingTime      String?  @default("08:00") @db.VarChar(20)
+  closingTime      String?  @default("14:00") @db.VarChar(20)
+  assemblyTime     String?  @default("08:10") @db.VarChar(20)
+  firstPeriodStart String?  @default("08:30") @db.VarChar(20)
+  lunchBreak       String?  @default("11:30 - 12:00") @db.VarChar(40)
+  lastPeriodEnd    String?  @default("13:50") @db.VarChar(20)
+  updatedAt        DateTime @updatedAt
+
+  @@unique([schoolId, timingType])
+  @@map("school_timings")
+}
+
 model Employee {
   id                 String                      @id @default(uuid()) @db.Uuid
   schoolId           String                      @db.Uuid

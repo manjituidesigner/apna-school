@@ -16,6 +16,7 @@ import { CheckCircle2, Sparkles } from 'lucide-react-native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AcademicSessionsScreen } from './src/screens/AcademicSessionsScreen';
+import { CalendarScreen } from './src/screens/CalendarScreen';
 import { ClassesSectionsScreen } from './src/screens/ClassesSectionsScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { DepartmentsScreen } from './src/screens/DepartmentsScreen';
@@ -67,6 +68,7 @@ function MainApp() {
     'departments',
     'employees',
     'designations',
+    'calendar',
     'roles',
     'users',
     'theme',
@@ -85,6 +87,7 @@ function MainApp() {
         {activeTab === 'departments' && <DepartmentsScreen />}
         {activeTab === 'employees' && <EmployeesScreen />}
         {activeTab === 'designations' && <DesignationsScreen />}
+        {activeTab === 'calendar' && <CalendarScreen />}
         {activeTab === 'roles' && <RolesScreen />}
         {activeTab === 'users' && <UsersScreen />}
         {(activeTab === 'theme' || activeTab === 'setup') && <SchoolProfileScreen />}

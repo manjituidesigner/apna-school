@@ -461,6 +461,89 @@ CREATE TABLE IF NOT EXISTS employee_designation_history (
 
 CREATE INDEX IF NOT EXISTS idx_emp_desig_hist_emp ON employee_designation_history(employee_id, is_current);
 
+CREATE TABLE IF NOT EXISTS school_holidays (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  name VARCHAR(150) NOT NULL,
+  category VARCHAR(40) NOT NULL DEFAULT 'CUSTOM',
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  description TEXT,
+  colour VARCHAR(20) DEFAULT '#EF4444',
+  scope VARCHAR(20) NOT NULL DEFAULT 'ALL' CHECK (scope IN ('ALL', 'CLASSES', 'DEPARTMENTS')),
+  notify_parents BOOLEAN NOT NULL DEFAULT FALSE,
+  notify_staff BOOLEAN NOT NULL DEFAULT FALSE,
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'ARCHIVED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_holidays_school_dates ON school_holidays(school_id, start_date, end_date);
+
+CREATE TABLE IF NOT EXISTS school_holiday_classes (
+  holiday_id UUID NOT NULL REFERENCES school_holidays(id) ON DELETE CASCADE,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  PRIMARY KEY (holiday_id, class_id)
+);
+
+CREATE TABLE IF NOT EXISTS school_holiday_departments (
+  holiday_id UUID NOT NULL REFERENCES school_holidays(id) ON DELETE CASCADE,
+  department_id UUID NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+  PRIMARY KEY (holiday_id, department_id)
+);
+
+CREATE TABLE IF NOT EXISTS school_working_days (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  day_of_week INT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
+  day_name VARCHAR(20) NOT NULL,
+  day_type VARCHAR(30) NOT NULL DEFAULT 'WORKING' CHECK (day_type IN ('WORKING', 'WEEKLY_OFF', 'HALF_DAY', 'OPTIONAL_WORKING')),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, day_of_week)
+);
+
+CREATE TABLE IF NOT EXISTS special_working_days (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  title VARCHAR(150) NOT NULL,
+  work_date DATE NOT NULL,
+  working_hours VARCHAR(40) DEFAULT '08:00 - 14:00',
+  reason TEXT,
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_vacations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  name VARCHAR(150) NOT NULL,
+  vacation_type VARCHAR(30) NOT NULL DEFAULT 'SUMMER',
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  description TEXT,
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_timings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  timing_type VARCHAR(30) NOT NULL DEFAULT 'WEEKDAY' CHECK (timing_type IN ('WEEKDAY', 'SATURDAY', 'HALF_DAY', 'SPECIAL')),
+  opening_time VARCHAR(20) DEFAULT '08:00',
+  closing_time VARCHAR(20) DEFAULT '14:00',
+  assembly_time VARCHAR(20) DEFAULT '08:10',
+  first_period_start VARCHAR(20) DEFAULT '08:30',
+  lunch_break VARCHAR(40) DEFAULT '11:30 - 12:00',
+  last_period_end VARCHAR(20) DEFAULT '13:50',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, timing_type)
+);
+
 CREATE TABLE IF NOT EXISTS attendance_records (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
