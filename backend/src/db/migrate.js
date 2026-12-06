@@ -330,6 +330,137 @@ CREATE TABLE IF NOT EXISTS department_responsibilities (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS designation_grades (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL,
+  code VARCHAR(40),
+  display_order INT NOT NULL DEFAULT 1,
+  description TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS designations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  department_id UUID REFERENCES departments(id) ON DELETE SET NULL,
+  grade_id UUID REFERENCES designation_grades(id) ON DELETE SET NULL,
+  reporting_designation_id UUID REFERENCES designations(id) ON DELETE SET NULL,
+  name VARCHAR(100) NOT NULL,
+  code VARCHAR(40),
+  category VARCHAR(40) DEFAULT 'TEACHING',
+  description TEXT,
+  employment_category VARCHAR(40) DEFAULT 'PERMANENT',
+  is_teaching BOOLEAN NOT NULL DEFAULT TRUE,
+  responsibilities TEXT,
+  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'INACTIVE', 'ARCHIVED')),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name)
+);
+
+ALTER TABLE designations ADD COLUMN IF NOT EXISTS department_id UUID REFERENCES departments(id) ON DELETE SET NULL;
+ALTER TABLE designations ADD COLUMN IF NOT EXISTS grade_id UUID REFERENCES designation_grades(id) ON DELETE SET NULL;
+ALTER TABLE designations ADD COLUMN IF NOT EXISTS reporting_designation_id UUID REFERENCES designations(id) ON DELETE SET NULL;
+ALTER TABLE designations ADD COLUMN IF NOT EXISTS description TEXT;
+ALTER TABLE designations ADD COLUMN IF NOT EXISTS employment_category VARCHAR(40) DEFAULT 'PERMANENT';
+ALTER TABLE designations ADD COLUMN IF NOT EXISTS is_teaching BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE designations ADD COLUMN IF NOT EXISTS responsibilities TEXT;
+ALTER TABLE designations ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_designations_school_code
+  ON designations (school_id, LOWER(code))
+  WHERE code IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS employees (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  employee_code VARCHAR(40) NOT NULL,
+  first_name VARCHAR(80) NOT NULL,
+  middle_name VARCHAR(80),
+  last_name VARCHAR(80),
+  full_name VARCHAR(180) NOT NULL,
+  photo_url TEXT,
+  dob DATE,
+  gender VARCHAR(20),
+  blood_group VARCHAR(10),
+  email VARCHAR(150),
+  mobile VARCHAR(30) NOT NULL,
+  alt_mobile VARCHAR(30),
+  marital_status VARCHAR(20),
+  designation_id UUID REFERENCES designations(id) ON DELETE SET NULL,
+  designation_name VARCHAR(100),
+  category VARCHAR(40) NOT NULL DEFAULT 'TEACHING',
+  employment_type VARCHAR(30) NOT NULL DEFAULT 'PERMANENT',
+  department_id UUID REFERENCES departments(id) ON DELETE SET NULL,
+  reporting_manager_id UUID REFERENCES employees(id) ON DELETE SET NULL,
+  joining_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  probation_months INT DEFAULT 6,
+  end_date DATE,
+  qualification VARCHAR(150),
+  specialization VARCHAR(150),
+  experience_years NUMERIC(4, 1) DEFAULT 0,
+  previous_employer VARCHAR(150),
+  current_address TEXT,
+  permanent_address TEXT,
+  city VARCHAR(80),
+  state VARCHAR(80),
+  country VARCHAR(80) DEFAULT 'India',
+  postal_code VARCHAR(20),
+  emergency_name VARCHAR(120),
+  emergency_phone VARCHAR(30),
+  emergency_relation VARCHAR(60),
+  status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'PROBATION', 'ON_LEAVE', 'SUSPENDED', 'RESIGNED', 'TERMINATED', 'RETIRED', 'DRAFT')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, employee_code)
+);
+
+CREATE INDEX IF NOT EXISTS idx_employees_school_status ON employees(school_id, status);
+CREATE INDEX IF NOT EXISTS idx_employees_dept ON employees(department_id);
+
+CREATE TABLE IF NOT EXISTS employee_documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  title VARCHAR(150) NOT NULL,
+  category VARCHAR(40) NOT NULL DEFAULT 'OTHER',
+  file_url TEXT NOT NULL,
+  verification_status VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (verification_status IN ('PENDING', 'VERIFIED', 'REJECTED', 'EXPIRED')),
+  expiry_date DATE,
+  verified_by VARCHAR(120),
+  verified_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS employee_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  action VARCHAR(120) NOT NULL,
+  notes TEXT,
+  actor_name VARCHAR(120),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS employee_designation_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  designation_id UUID NOT NULL REFERENCES designations(id) ON DELETE CASCADE,
+  is_current BOOLEAN NOT NULL DEFAULT TRUE,
+  effective_from TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  effective_to TIMESTAMPTZ,
+  assigned_by VARCHAR(120),
+  change_reason TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_emp_desig_hist_emp ON employee_designation_history(employee_id, is_current);
+
 CREATE TABLE IF NOT EXISTS attendance_records (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,

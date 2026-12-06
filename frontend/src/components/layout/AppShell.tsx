@@ -44,6 +44,8 @@ export type AppTab =
   | 'classes'
   | 'subjects'
   | 'departments'
+  | 'employees'
+  | 'designations'
   | 'roles'
   | 'users'
   | 'theme'
@@ -151,6 +153,12 @@ export function AppShell({
           visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('roles:manage')),
         },
         {
+          key: 'designations',
+          label: 'Designations',
+          icon: (c, s) => <Award size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('roles:manage')),
+        },
+        {
           key: 'classes',
           label: 'Classes & Sections',
           icon: (c, s) => <BookOpen size={s} color={c} strokeWidth={1.9} />,
@@ -181,9 +189,15 @@ export function AppShell({
           visible: !isSuperAdmin && hasPermission('users:read'),
         },
         {
-          key: 'users',
-          label: 'Teachers & Staff',
+          key: 'employees',
+          label: 'Employees & Staff',
           icon: (c, s) => <UserCheck size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('users:read')),
+        },
+        {
+          key: 'users',
+          label: 'Portal Accounts',
+          icon: (c, s) => <Users size={s} color={c} strokeWidth={1.9} />,
           visible: hasPermission('users:read'),
         },
         {

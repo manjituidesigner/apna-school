@@ -19,6 +19,8 @@ import { AcademicSessionsScreen } from './src/screens/AcademicSessionsScreen';
 import { ClassesSectionsScreen } from './src/screens/ClassesSectionsScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { DepartmentsScreen } from './src/screens/DepartmentsScreen';
+import { DesignationsScreen } from './src/screens/DesignationsScreen';
+import { EmployeesScreen } from './src/screens/EmployeesScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RolesScreen } from './src/screens/RolesScreen';
 import { SchoolProfileScreen } from './src/screens/SchoolProfileScreen';
@@ -63,6 +65,8 @@ function MainApp() {
     'classes',
     'subjects',
     'departments',
+    'employees',
+    'designations',
     'roles',
     'users',
     'theme',
@@ -79,6 +83,8 @@ function MainApp() {
         {activeTab === 'classes' && <ClassesSectionsScreen />}
         {activeTab === 'subjects' && <SubjectsScreen />}
         {activeTab === 'departments' && <DepartmentsScreen />}
+        {activeTab === 'employees' && <EmployeesScreen />}
+        {activeTab === 'designations' && <DesignationsScreen />}
         {activeTab === 'roles' && <RolesScreen />}
         {activeTab === 'users' && <UsersScreen />}
         {(activeTab === 'theme' || activeTab === 'setup') && <SchoolProfileScreen />}

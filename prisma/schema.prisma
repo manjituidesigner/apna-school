@@ -521,6 +521,146 @@ model DepartmentResponsibility {
   @@map("department_responsibilities")
 }
 
+model DesignationGrade {
+  id           String                @id @default(uuid()) @db.Uuid
+  schoolId     String                @db.Uuid
+  name         String                @db.VarChar(100)
+  code         String?               @db.VarChar(40)
+  displayOrder Int                   @default(1)
+  description  String?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  designations EmployeeDesignation[]
+
+  @@unique([schoolId, name])
+  @@map("designation_grades")
+}
+
+model EmployeeDesignation {
+  id                     String                       @id @default(uuid()) @db.Uuid
+  schoolId               String                       @db.Uuid
+  departmentId           String?                      @db.Uuid
+  gradeId                String?                      @db.Uuid
+  reportingDesignationId String?                      @db.Uuid
+  name                   String                       @db.VarChar(100)
+  code                   String?                      @db.VarChar(40)
+  category               String?                      @default("TEACHING") @db.VarChar(40)
+  description            String?
+  employmentCategory     String?                      @default("PERMANENT") @db.VarChar(40)
+  isTeaching             Boolean                      @default(true)
+  responsibilities       String?
+  status                 String                       @default("ACTIVE") @db.VarChar(20)
+  isActive               Boolean                      @default(true)
+  createdAt              DateTime                     @default(now())
+  updatedAt              DateTime                     @updatedAt
+  grade                  DesignationGrade?            @relation(fields: [gradeId], references: [id], onDelete: SetNull)
+  reportingDesignation   EmployeeDesignation?         @relation("DesignationHierarchy", fields: [reportingDesignationId], references: [id], onDelete: SetNull)
+  subordinatePositions   EmployeeDesignation[]        @relation("DesignationHierarchy")
+  employees              Employee[]
+  designationHistory     EmployeeDesignationHistory[]
+
+  @@unique([schoolId, name])
+  @@index([schoolId, status])
+  @@map("designations")
+}
+
+model EmployeeDesignationHistory {
+  id            String              @id @default(uuid()) @db.Uuid
+  schoolId      String              @db.Uuid
+  employeeId    String              @db.Uuid
+  designationId String              @db.Uuid
+  isCurrent     Boolean             @default(true)
+  effectiveFrom DateTime            @default(now())
+  effectiveTo   DateTime?
+  assignedBy    String?             @db.VarChar(120)
+  changeReason  String?
+  designation   EmployeeDesignation @relation(fields: [designationId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, isCurrent])
+  @@map("employee_designation_history")
+}
+
+model Employee {
+  id                 String                      @id @default(uuid()) @db.Uuid
+  schoolId           String                      @db.Uuid
+  userId             String?                     @db.Uuid
+  employeeCode       String                      @db.VarChar(40)
+  firstName          String                      @db.VarChar(80)
+  middleName         String?                     @db.VarChar(80)
+  lastName           String?                     @db.VarChar(80)
+  fullName           String                      @db.VarChar(180)
+  photoUrl           String?
+  dob                DateTime?                   @db.Date
+  gender             String?                     @db.VarChar(20)
+  bloodGroup         String?                     @db.VarChar(10)
+  email              String?                     @db.VarChar(150)
+  mobile             String                      @db.VarChar(30)
+  altMobile          String?                     @db.VarChar(30)
+  maritalStatus      String?                     @db.VarChar(20)
+  designationId      String?                     @db.Uuid
+  designationName    String?                     @db.VarChar(100)
+  category           String                      @default("TEACHING") @db.VarChar(40)
+  employmentType     String                      @default("PERMANENT") @db.VarChar(30)
+  departmentId       String?                     @db.Uuid
+  reportingManagerId String?                     @db.Uuid
+  joiningDate        DateTime                    @default(now()) @db.Date
+  probationMonths    Int?                        @default(6)
+  endDate            DateTime?                   @db.Date
+  qualification      String?                     @db.VarChar(150)
+  specialization     String?                     @db.VarChar(150)
+  experienceYears    Decimal?                    @default(0) @db.Decimal(4, 1)
+  previousEmployer   String?                     @db.VarChar(150)
+  currentAddress     String?
+  permanentAddress   String?
+  city               String?                     @db.VarChar(80)
+  state              String?                     @db.VarChar(80)
+  country            String?                     @default("India") @db.VarChar(80)
+  postalCode         String?                     @db.VarChar(20)
+  emergencyName      String?                     @db.VarChar(120)
+  emergencyPhone     String?                     @db.VarChar(30)
+  emergencyRelation  String?                     @db.VarChar(60)
+  status             String                      @default("ACTIVE") @db.VarChar(30)
+  createdAt          DateTime                    @default(now())
+  updatedAt          DateTime                    @updatedAt
+  designation        EmployeeDesignation?        @relation(fields: [designationId], references: [id], onDelete: SetNull)
+  documents          EmployeeDocument[]
+  history            EmployeeEmploymentHistory[]
+
+  @@unique([schoolId, employeeCode])
+  @@index([schoolId, status])
+  @@map("employees")
+}
+
+model EmployeeDocument {
+  id                 String    @id @default(uuid()) @db.Uuid
+  schoolId           String    @db.Uuid
+  employeeId         String    @db.Uuid
+  title              String    @db.VarChar(150)
+  category           String    @default("OTHER") @db.VarChar(40)
+  fileUrl            String
+  verificationStatus String    @default("PENDING") @db.VarChar(20)
+  expiryDate         DateTime? @db.Date
+  verifiedBy         String?   @db.VarChar(120)
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  employee           Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("employee_documents")
+}
+
+model EmployeeEmploymentHistory {
+  id         String   @id @default(uuid()) @db.Uuid
+  schoolId   String   @db.Uuid
+  employeeId String   @db.Uuid
+  action     String   @db.VarChar(120)
+  notes      String?
+  actorName  String?  @db.VarChar(120)
+  createdAt  DateTime @default(now())
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("employee_history")
+}
+
 model SchoolContact {
   id               String   @id @default(uuid()) @db.Uuid
   schoolId         String   @unique @db.Uuid

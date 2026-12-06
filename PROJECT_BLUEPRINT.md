@@ -154,4 +154,16 @@ Every school has:
   1. Added `departments`, `department_employees`, `department_head_assignments`, and `department_responsibilities` in `migrate.js` + `prisma/schema.prisma`.
   2. Built `backend/src/routes/departments.routes.js` (`/api/v1/school/departments/*` including `summary`, `organization-tree`, `head`, `employees`, `responsibilities`, `history`) with circular hierarchy prevention and tenant isolation.
   3. Built `DepartmentsScreen.tsx` (6 real KPIs, Directory & Organization Tree views, Quick Templates, Create/Edit modal, 5-tab Department Details for Employees, Head Assignment, Responsibilities & History) and wired into `AppShell` & `App.tsx`.
-- **Current Phase:** **Phase 3 — Screen 07 (Departments)** Complete & Synced. Ready for **NEXT** (Employee & Staff Management).
+
+### Entry 15 — Prompt 10: Screen 08 Employee & Staff Management (2026-12-04)
+- **Conclusion:**
+  1. Added `designations`, `employees`, `employee_documents`, and `employee_history` in `migrate.js` + `prisma/schema.prisma` (`EmployeeDesignation`, `Employee`, `EmployeeDocument`, `EmployeeEmploymentHistory`).
+  2. Built `backend/src/routes/employees.routes.js` (`/api/v1/school/employees/*`, `summary`, `available-managers`, `export`, `import`, `documents`, `history`, `departments`) with auto-generated `EMP-XXXX` codes and tenant isolation.
+  3. Built `EmployeesScreen.tsx` (8 real KPIs, Table/Grid views, Category/Search filters, 6-Step Multi-Step Employee Registration Wizard, 6-Tab Employee Profile Modal, Bulk CSV Import) and wired into `AppShell` & `App.tsx`.
+
+### Entry 16 — Prompt 11: Screen 09 Designation & Job Titles Management (2026-12-06)
+- **Conclusion:**
+  1. Added `designation_grades`, extended `designations` (`department_id`, `grade_id`, `reporting_designation_id`, `is_teaching`, `responsibilities`, `status`), and `employee_designation_history` in `migrate.js` + `prisma/schema.prisma`.
+  2. Built `backend/src/routes/designations.routes.js` (`/api/v1/school/designations/*`, `summary`, `hierarchy`, `employees`, `history`, `designation-grades`, and `PUT /employees/:employeeId/designation`) with transaction-safe history tracking and tenant isolation.
+  3. Built `DesignationsScreen.tsx` (6 real KPIs, Directory & Reporting Hierarchy views, Quick Templates, Grades Manager, Create/Edit Modal, and 3-tab Designation Details + Employee Mapping) and wired into `AppShell` & `App.tsx`.
+- **Current Phase:** **Phase 3 — Screen 09 (Designations & Job Titles)** Complete & Synced. Ready for **NEXT** (School Calendar & Holidays Management).
