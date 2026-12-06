@@ -33,6 +33,7 @@ const employeeTasksRoutes = require('./routes/employeeTasks.routes');
 const timetableRoutes = require('./routes/timetable.routes');
 const attendanceRoutes = require('./routes/attendance.routes');
 const assignmentsRoutes = require('./routes/assignments.routes');
+const examinationsRoutes = require('./routes/examinations.routes');
 
 const app = express();
 
@@ -106,6 +107,7 @@ v1Router.use('/school/employee-tasks', employeeTasksRoutes);
 v1Router.use('/school/timetable', timetableRoutes);
 v1Router.use('/school/attendance', attendanceRoutes);
 v1Router.use('/school/assignments', assignmentsRoutes);
+v1Router.use('/school/examinations', examinationsRoutes);
 v1Router.use('/employee', employeeWorkspaceRoutes);
 v1Router.use('/school', employeesRoutes);
 v1Router.use('/school', classesRoutes);
@@ -134,6 +136,7 @@ app.use('/api/school/employee-tasks', employeeTasksRoutes);
 app.use('/api/school/timetable', timetableRoutes);
 app.use('/api/school/attendance', attendanceRoutes);
 app.use('/api/school/assignments', assignmentsRoutes);
+app.use('/api/school/examinations', examinationsRoutes);
 app.use('/api/employee', employeeWorkspaceRoutes);
 app.use('/api/school', employeesRoutes);
 app.use('/api/school', classesRoutes);

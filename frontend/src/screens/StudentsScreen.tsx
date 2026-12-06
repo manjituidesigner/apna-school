@@ -36,7 +36,7 @@ import { apiRequest } from '../services/api';
 import { FONT_FAMILY, RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 
 type MainTab = 'directory' | 'distribution' | 'import';
-type ProfileTab = 'overview' | 'attendance' | 'edit' | 'guardians' | 'documents' | 'enrollments' | 'audit';
+type ProfileTab = 'overview' | 'attendance' | 'results' | 'edit' | 'guardians' | 'documents' | 'enrollments' | 'audit';
 
 interface StudentItem {
   id: string;
@@ -210,6 +210,12 @@ export function StudentsScreen() {
     queryKey: ['student-profile-attendance', selectedId],
     enabled: Boolean(selectedId) && profileTab === 'attendance',
     queryFn: () => apiRequest<any>(`/school/attendance/register/student/${selectedId}`),
+  });
+
+  const studentResultsQuery = useQuery({
+    queryKey: ['student-profile-results', selectedId],
+    enabled: Boolean(selectedId) && profileTab === 'results',
+    queryFn: () => apiRequest<{ results: any[] }>(`/school/examinations/student/${selectedId}/published-results`),
   });
 
   const refreshAll = () => {
@@ -897,7 +903,7 @@ export function StudentsScreen() {
         ) : (
           <View style={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {(['overview', 'attendance', 'edit', 'guardians', 'documents', 'enrollments', 'audit'] as ProfileTab[]).map(
+              {(['overview', 'attendance', 'results', 'edit', 'guardians', 'documents', 'enrollments', 'audit'] as ProfileTab[]).map(
                 (pt) => (
                   <Pressable
                     key={pt}
@@ -972,6 +978,32 @@ export function StudentsScreen() {
                       </View>
                     ))}
                   </>
+                )}
+              </View>
+            )}
+
+            {profileTab === 'results' && (
+              <View style={{ gap: 10 }}>
+                {studentResultsQuery.isLoading ? (
+                  <Skeleton height={100} />
+                ) : (studentResultsQuery.data?.results || []).length === 0 ? (
+                  <Text style={{ fontSize: 12, color: theme.textMuted }}>
+                    No published examination results available yet.
+                  </Text>
+                ) : (
+                  studentResultsQuery.data!.results.map((r: any) => (
+                    <View key={r.id} style={[styles.listRow, { borderColor: theme.border }]}>
+                      <View>
+                        <Text style={{ fontSize: 13, fontFamily: FONT_FAMILY.semiBold, color: theme.text }}>
+                          {r.exam_name} ({r.exam_type})
+                        </Text>
+                        <Text style={{ fontSize: 11, color: theme.textMuted }}>
+                          {r.total_obtained}/{r.total_max} ({r.percentage}%) • Grade: {r.overall_grade}
+                        </Text>
+                      </View>
+                      <Badge label={r.result_status} tone={r.result_status === 'PASS' ? 'success' : 'danger'} />
+                    </View>
+                  ))
                 )}
               </View>
             )}

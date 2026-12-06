@@ -250,7 +250,7 @@ export function AppShell({
           key: 'exams',
           label: 'Examinations',
           icon: (c, s) => <Award size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('students:read')),
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('students:read') || hasPermission('examinations.view')),
         },
       ],
     },

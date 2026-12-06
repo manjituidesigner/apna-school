@@ -238,3 +238,11 @@ Every school has:
   3. Built `backend/src/routes/assignments.routes.js` (`/api/v1/school/assignments/*` dashboard, directory, targets, attachments, submissions with versioned resubmission, review/grading with max-marks validation, individual deadline extensions, attendance-based missed-work reconciliation excluding holidays, waivers, and class-wise reports).
   4. Built `HomeworkScreen.tsx` and wired `homework` (`Homework & Classwork`) into `AppShell.tsx` & `App.tsx`.
 - **Current Phase:** **Phase 4 — Homework & Classwork Management** Complete & Synced. Ready for **NEXT**.
+
+### Entry 26 — Prompt 21: Complete Examination & Assessment Management System (2026-12-06)
+- **Conclusion:**
+  1. Added `grading_schemes`, `examinations`, `examination_schedules`, `examination_documents`, `examination_marks`, `examination_marks_history`, `student_overall_results`, `re_evaluation_requests`, and `report_card_templates` in `migrate.js`, `bootstrap.js`, and `prisma/schema.prisma`.
+  2. Added 25 granular `examinations.*` RBAC permissions in `backend/src/constants/permissions.js`.
+  3. Built `backend/src/utils/examinationEngine.js` (configurable grade boundaries, Competition/Dense/None ranking, server-side result calculation with exempted/absent/passing rules) and `backend/src/routes/examinations.routes.js` (`/api/v1/school/examinations/*`).
+  4. Built `ExaminationsScreen.tsx`, added `results` tab to `StudentsScreen.tsx` Student Profile (published results only), and wired `exams` into `AppShell.tsx` & `App.tsx`.
+- **Current Phase:** **Phase 4 — Examination & Assessment Management** Complete & Synced. Ready for **NEXT**.

@@ -1710,6 +1710,159 @@ CREATE TABLE IF NOT EXISTS assignment_notification_logs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (assignment_id, student_id, guardian_id, event_type)
 );
+
+-- ==================== PROMPT 21: EXAMINATION & ASSESSMENT MANAGEMENT ====================
+
+CREATE TABLE IF NOT EXISTS grading_schemes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(150) NOT NULL,
+  grading_method VARCHAR(30) NOT NULL DEFAULT 'MARKS'
+    CHECK (grading_method IN ('MARKS', 'GRADE_POINTS', 'LETTER_GRADE', 'PERCENTAGE', 'PASS_FAIL')),
+  version_number INT NOT NULL DEFAULT 1,
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  boundaries JSONB NOT NULL DEFAULT '[{"minPct":90,"maxPct":100,"grade":"A+","gradePoint":10},{"minPct":80,"maxPct":89.99,"grade":"A","gradePoint":9},{"minPct":70,"maxPct":79.99,"grade":"B+","gradePoint":8},{"minPct":60,"maxPct":69.99,"grade":"B","gradePoint":7},{"minPct":50,"maxPct":59.99,"grade":"C","gradePoint":6},{"minPct":40,"maxPct":49.99,"grade":"D","gradePoint":5},{"minPct":0,"maxPct":39.99,"grade":"F","gradePoint":0}]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS examinations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID NOT NULL REFERENCES academic_sessions(id) ON DELETE RESTRICT,
+  grading_scheme_id UUID REFERENCES grading_schemes(id) ON DELETE SET NULL,
+  name VARCHAR(180) NOT NULL,
+  exam_type VARCHAR(40) NOT NULL DEFAULT 'MID_TERM',
+  category VARCHAR(30) NOT NULL DEFAULT 'WRITTEN',
+  description TEXT,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  ranking_policy VARCHAR(25) NOT NULL DEFAULT 'COMPETITION' CHECK (ranking_policy IN ('COMPETITION', 'DENSE', 'NONE')),
+  status VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
+    CHECK (status IN ('DRAFT', 'SCHEDULED', 'ONGOING', 'COMPLETED', 'RESULTS_PUBLISHED', 'ARCHIVED')),
+  results_published_at TIMESTAMPTZ,
+  published_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_exams_school_status ON examinations(school_id, status);
+
+CREATE TABLE IF NOT EXISTS examination_schedules (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  examination_id UUID NOT NULL REFERENCES examinations(id) ON DELETE CASCADE,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  section_id UUID REFERENCES class_sections(id) ON DELETE SET NULL,
+  subject_id UUID NOT NULL REFERENCES subjects(id) ON DELETE RESTRICT,
+  exam_date DATE NOT NULL,
+  start_time VARCHAR(10) NOT NULL,
+  end_time VARCHAR(10) NOT NULL,
+  max_marks NUMERIC(6, 2) NOT NULL DEFAULT 100,
+  passing_marks NUMERIC(6, 2) NOT NULL DEFAULT 33,
+  theory_max NUMERIC(6, 2) DEFAULT 100,
+  practical_max NUMERIC(6, 2) DEFAULT 0,
+  internal_max NUMERIC(6, 2) DEFAULT 0,
+  room_id UUID REFERENCES school_rooms(id) ON DELETE SET NULL,
+  invigilator_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'SCHEDULED',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS examination_documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  examination_id UUID NOT NULL REFERENCES examinations(id) ON DELETE CASCADE,
+  document_type VARCHAR(40) NOT NULL DEFAULT 'QUESTION_PAPER',
+  title VARCHAR(180) NOT NULL,
+  file_url TEXT NOT NULL,
+  is_released BOOLEAN NOT NULL DEFAULT FALSE,
+  uploaded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS examination_marks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  examination_id UUID NOT NULL REFERENCES examinations(id) ON DELETE CASCADE,
+  schedule_id UUID NOT NULL REFERENCES examination_schedules(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  subject_id UUID NOT NULL REFERENCES subjects(id) ON DELETE RESTRICT,
+  theory_marks NUMERIC(6, 2) DEFAULT 0,
+  practical_marks NUMERIC(6, 2) DEFAULT 0,
+  internal_marks NUMERIC(6, 2) DEFAULT 0,
+  marks_obtained NUMERIC(6, 2) NOT NULL DEFAULT 0,
+  max_marks NUMERIC(6, 2) NOT NULL DEFAULT 100,
+  passing_marks NUMERIC(6, 2) NOT NULL DEFAULT 33,
+  result_status VARCHAR(25) NOT NULL DEFAULT 'APPEARED'
+    CHECK (result_status IN ('APPEARED', 'ABSENT', 'MEDICAL_LEAVE', 'EXEMPTED', 'NOT_ELIGIBLE', 'WITHHELD')),
+  verification_status VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
+    CHECK (verification_status IN ('DRAFT', 'SUBMITTED', 'UNDER_VERIFICATION', 'CORRECTION_REQUIRED', 'VERIFIED', 'APPROVED', 'LOCKED')),
+  remarks TEXT,
+  entered_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  verified_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (schedule_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS examination_marks_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  marks_id UUID NOT NULL REFERENCES examination_marks(id) ON DELETE CASCADE,
+  previous_marks NUMERIC(6, 2),
+  new_marks NUMERIC(6, 2),
+  reason TEXT,
+  actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  actor_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS student_overall_results (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  examination_id UUID NOT NULL REFERENCES examinations(id) ON DELETE RESTRICT,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE RESTRICT,
+  total_obtained NUMERIC(8, 2) NOT NULL DEFAULT 0,
+  total_max NUMERIC(8, 2) NOT NULL DEFAULT 0,
+  percentage NUMERIC(5, 2) NOT NULL DEFAULT 0,
+  overall_grade VARCHAR(15),
+  result_status VARCHAR(25) NOT NULL DEFAULT 'PASS' CHECK (result_status IN ('PASS', 'FAIL', 'ABSENT', 'WITHHELD')),
+  class_rank INT,
+  version_number INT NOT NULL DEFAULT 1,
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+  calculated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (examination_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS re_evaluation_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  examination_id UUID NOT NULL REFERENCES examinations(id) ON DELETE CASCADE,
+  marks_id UUID NOT NULL REFERENCES examination_marks(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  original_marks NUMERIC(6, 2) NOT NULL,
+  revised_marks NUMERIC(6, 2),
+  reason TEXT NOT NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+  decided_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS report_card_templates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(150) NOT NULL,
+  logo_position VARCHAR(20) NOT NULL DEFAULT 'LEFT',
+  show_student_photo BOOLEAN NOT NULL DEFAULT TRUE,
+  show_rank BOOLEAN NOT NULL DEFAULT FALSE,
+  show_attendance BOOLEAN NOT NULL DEFAULT TRUE,
+  footer_text TEXT,
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 async function migrate() {

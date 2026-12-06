@@ -1973,3 +1973,177 @@ model AssignmentNotificationLog {
   @@unique([assignmentId, studentId, guardianId, eventType])
   @@map("assignment_notification_logs")
 }
+
+model GradingScheme {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  name          String   @db.VarChar(150)
+  gradingMethod String   @default("MARKS") @db.VarChar(30)
+  versionNumber Int      @default(1)
+  isDefault     Boolean  @default(false)
+  boundaries    Json     @default("[]")
+  createdAt     DateTime @default(now())
+
+  @@map("grading_schemes")
+}
+
+model Examination {
+  id                 String                @id @default(uuid()) @db.Uuid
+  schoolId           String                @db.Uuid
+  academicSessionId  String                @db.Uuid
+  gradingSchemeId    String?               @db.Uuid
+  name               String                @db.VarChar(180)
+  examType           String                @default("MID_TERM") @db.VarChar(40)
+  category           String                @default("WRITTEN") @db.VarChar(30)
+  description        String?
+  startDate          DateTime              @db.Date
+  endDate            DateTime              @db.Date
+  rankingPolicy      String                @default("COMPETITION") @db.VarChar(25)
+  status             String                @default("DRAFT") @db.VarChar(30)
+  resultsPublishedAt DateTime?
+  publishedBy        String?               @db.Uuid
+  createdBy          String?               @db.Uuid
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  schedules          ExaminationSchedule[]
+  documents          ExaminationDocument[]
+  results            StudentOverallResult[]
+
+  @@index([schoolId, status])
+  @@map("examinations")
+}
+
+model ExaminationSchedule {
+  id            String             @id @default(uuid()) @db.Uuid
+  schoolId      String             @db.Uuid
+  examinationId String             @db.Uuid
+  classId       String             @db.Uuid
+  sectionId     String?            @db.Uuid
+  subjectId     String             @db.Uuid
+  examDate      DateTime           @db.Date
+  startTime     String             @db.VarChar(10)
+  endTime       String             @db.VarChar(10)
+  maxMarks      Decimal            @default(100) @db.Decimal(6, 2)
+  passingMarks  Decimal            @default(33) @db.Decimal(6, 2)
+  theoryMax     Decimal?           @default(100) @db.Decimal(6, 2)
+  practicalMax  Decimal?           @default(0) @db.Decimal(6, 2)
+  internalMax   Decimal?           @default(0) @db.Decimal(6, 2)
+  roomId        String?            @db.Uuid
+  invigilatorId String?            @db.Uuid
+  status        String             @default("SCHEDULED") @db.VarChar(25)
+  createdAt     DateTime           @default(now())
+  examination   Examination        @relation(fields: [examinationId], references: [id], onDelete: Cascade)
+  marks         ExaminationMarks[]
+
+  @@map("examination_schedules")
+}
+
+model ExaminationDocument {
+  id            String      @id @default(uuid()) @db.Uuid
+  schoolId      String      @db.Uuid
+  examinationId String      @db.Uuid
+  documentType  String      @default("QUESTION_PAPER") @db.VarChar(40)
+  title         String      @db.VarChar(180)
+  fileUrl       String
+  isReleased    Boolean     @default(false)
+  uploadedBy    String?     @db.Uuid
+  createdAt     DateTime    @default(now())
+  examination   Examination @relation(fields: [examinationId], references: [id], onDelete: Cascade)
+
+  @@map("examination_documents")
+}
+
+model ExaminationMarks {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  schoolId           String                    @db.Uuid
+  examinationId      String                    @db.Uuid
+  scheduleId         String                    @db.Uuid
+  studentId          String                    @db.Uuid
+  classId            String                    @db.Uuid
+  subjectId          String                    @db.Uuid
+  theoryMarks        Decimal?                  @default(0) @db.Decimal(6, 2)
+  practicalMarks     Decimal?                  @default(0) @db.Decimal(6, 2)
+  internalMarks      Decimal?                  @default(0) @db.Decimal(6, 2)
+  marksObtained      Decimal                   @default(0) @db.Decimal(6, 2)
+  maxMarks           Decimal                   @default(100) @db.Decimal(6, 2)
+  passingMarks       Decimal                   @default(33) @db.Decimal(6, 2)
+  resultStatus       String                    @default("APPEARED") @db.VarChar(25)
+  verificationStatus String                    @default("DRAFT") @db.VarChar(30)
+  remarks            String?
+  enteredBy          String?                   @db.Uuid
+  verifiedBy         String?                   @db.Uuid
+  approvedBy         String?                   @db.Uuid
+  updatedAt          DateTime                  @updatedAt
+  schedule           ExaminationSchedule       @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  history            ExaminationMarksHistory[]
+
+  @@unique([scheduleId, studentId])
+  @@map("examination_marks")
+}
+
+model ExaminationMarksHistory {
+  id            String           @id @default(uuid()) @db.Uuid
+  schoolId      String           @db.Uuid
+  marksId       String           @db.Uuid
+  previousMarks Decimal?         @db.Decimal(6, 2)
+  newMarks      Decimal?         @db.Decimal(6, 2)
+  reason        String?
+  actorId       String?          @db.Uuid
+  actorName     String?          @db.VarChar(150)
+  createdAt     DateTime         @default(now())
+  marks         ExaminationMarks @relation(fields: [marksId], references: [id], onDelete: Cascade)
+
+  @@map("examination_marks_history")
+}
+
+model StudentOverallResult {
+  id            String      @id @default(uuid()) @db.Uuid
+  schoolId      String      @db.Uuid
+  examinationId String      @db.Uuid
+  studentId     String      @db.Uuid
+  classId       String      @db.Uuid
+  totalObtained Decimal     @default(0) @db.Decimal(8, 2)
+  totalMax      Decimal     @default(0) @db.Decimal(8, 2)
+  percentage    Decimal     @default(0) @db.Decimal(5, 2)
+  overallGrade  String?     @db.VarChar(15)
+  resultStatus  String      @default("PASS") @db.VarChar(25)
+  classRank     Int?
+  versionNumber Int         @default(1)
+  isPublished   Boolean     @default(false)
+  calculatedAt  DateTime    @default(now())
+  examination   Examination @relation(fields: [examinationId], references: [id], onDelete: Restrict)
+
+  @@unique([examinationId, studentId])
+  @@map("student_overall_results")
+}
+
+model ReEvaluationRequest {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  examinationId String   @db.Uuid
+  marksId       String   @db.Uuid
+  studentId     String   @db.Uuid
+  originalMarks Decimal  @db.Decimal(6, 2)
+  revisedMarks  Decimal? @db.Decimal(6, 2)
+  reason        String
+  status        String   @default("PENDING") @db.VarChar(25)
+  decidedBy     String?  @db.Uuid
+  createdAt     DateTime @default(now())
+
+  @@map("re_evaluation_requests")
+}
+
+model ReportCardTemplate {
+  id               String   @id @default(uuid()) @db.Uuid
+  schoolId         String   @db.Uuid
+  name             String   @db.VarChar(150)
+  logoPosition     String   @default("LEFT") @db.VarChar(20)
+  showStudentPhoto Boolean  @default(true)
+  showRank         Boolean  @default(false)
+  showAttendance   Boolean  @default(true)
+  footerText       String?
+  isDefault        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  @@map("report_card_templates")
+}
