@@ -54,6 +54,22 @@ const AVAILABLE_PERMISSIONS = [
   { key: 'guardians.preferences.manage', label: 'Manage Communication Preferences', group: 'Guardians' },
   { key: 'guardians.pickup.view', label: 'View Authorized Pickups', group: 'Guardians' },
   { key: 'guardians.pickup.manage', label: 'Manage Authorized Pickups', group: 'Guardians' },
+  { key: 'employee.workspace.view', label: 'Access Employee Workspace', group: 'Employee Workspace' },
+  { key: 'employee.profile.view', label: 'View Own Employee Profile', group: 'Employee Workspace' },
+  { key: 'employee.profile.update', label: 'Update Permitted Profile Fields', group: 'Employee Workspace' },
+  { key: 'employee.documents.view', label: 'View Own Employment Documents', group: 'Employee Workspace' },
+  { key: 'employee.documents.upload', label: 'Upload Own Employment Documents', group: 'Employee Workspace' },
+  { key: 'employee.classes.view', label: 'View Assigned Classes', group: 'Employee Workspace' },
+  { key: 'employee.subjects.view', label: 'View Assigned Subjects', group: 'Employee Workspace' },
+  { key: 'employee.students.view', label: 'View Assigned Class Students', group: 'Employee Workspace' },
+  { key: 'employee.timetable.view', label: 'View Personal Timetable', group: 'Employee Workspace' },
+  { key: 'employee.tasks.view', label: 'View Assigned Tasks', group: 'Employee Workspace' },
+  { key: 'employee.tasks.update', label: 'Update Own Task Status', group: 'Employee Workspace' },
+  { key: 'employee.tasks.assign', label: 'Assign Tasks to Employees', group: 'Employee Workspace' },
+  { key: 'employee.department.view', label: 'View My Department', group: 'Employee Workspace' },
+  { key: 'employee.department.manage', label: 'Manage Department Workspace', group: 'Employee Workspace' },
+  { key: 'employee.announcements.view', label: 'View Employee Announcements', group: 'Employee Workspace' },
+  { key: 'employee.preferences.manage', label: 'Manage Workspace Preferences', group: 'Employee Workspace' },
 ];
 
 const SYSTEM_ROLE_SLUGS = {

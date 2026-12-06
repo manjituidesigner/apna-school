@@ -40,6 +40,7 @@ import { Avatar } from '../ui';
 
 export type AppTab =
   | 'home'
+  | 'workspace'
   | 'schools'
   | 'sessions'
   | 'classes'
@@ -130,6 +131,12 @@ export function AppShell({
           label: 'Dashboard',
           icon: (c, s) => <LayoutDashboard size={s} color={c} strokeWidth={1.9} />,
           visible: true,
+        },
+        {
+          key: 'workspace',
+          label: 'My Workspace',
+          icon: (c, s) => <UserCheck size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin,
         },
         {
           key: 'schools',

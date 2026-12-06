@@ -23,6 +23,7 @@ import { DashboardScreen } from './src/screens/DashboardScreen';
 import { DepartmentsScreen } from './src/screens/DepartmentsScreen';
 import { DesignationsScreen } from './src/screens/DesignationsScreen';
 import { EmployeesScreen } from './src/screens/EmployeesScreen';
+import { EmployeeWorkspaceScreen } from './src/screens/EmployeeWorkspaceScreen';
 import { GuardiansScreen } from './src/screens/GuardiansScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RolesScreen } from './src/screens/RolesScreen';
@@ -65,6 +66,7 @@ function MainApp() {
 
   const implementedTabs: AppTab[] = [
     'home',
+    'workspace',
     'schools',
     'sessions',
     'classes',
@@ -87,6 +89,7 @@ function MainApp() {
     <>
       <AppShell activeTab={activeTab} onSelectTab={setActiveTab}>
         {activeTab === 'home' && <DashboardScreen onNavigate={setActiveTab} />}
+        {activeTab === 'workspace' && <EmployeeWorkspaceScreen />}
         {activeTab === 'schools' && <SchoolsScreen />}
         {activeTab === 'sessions' && <AcademicSessionsScreen />}
         {activeTab === 'classes' && <ClassesSectionsScreen />}

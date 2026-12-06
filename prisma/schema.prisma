@@ -1478,3 +1478,91 @@ model AuthorizedPickup {
 
   @@map("authorized_pickups")
 }
+
+model EmployeeTask {
+  id              String                   @id @default(uuid()) @db.Uuid
+  schoolId        String                   @db.Uuid
+  title           String                   @db.VarChar(180)
+  description     String?
+  departmentId    String?                  @db.Uuid
+  priority        String                   @default("MEDIUM") @db.VarChar(20)
+  startDate       DateTime?                @db.Date
+  dueDate         DateTime?                @db.Date
+  status          String                   @default("PENDING") @db.VarChar(25)
+  completionNotes String?
+  createdBy       String?                  @db.Uuid
+  createdByName   String?                  @db.VarChar(150)
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  assignments     EmployeeTaskAssignment[]
+  attachments     EmployeeTaskAttachment[]
+  history         EmployeeTaskHistory[]
+
+  @@index([schoolId, status])
+  @@map("employee_tasks")
+}
+
+model EmployeeTaskAssignment {
+  id             String       @id @default(uuid()) @db.Uuid
+  schoolId       String       @db.Uuid
+  taskId         String       @db.Uuid
+  employeeUserId String       @db.Uuid
+  assignedBy     String?      @db.Uuid
+  assignedAt     DateTime     @default(now())
+  task           EmployeeTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, employeeUserId])
+  @@map("employee_task_assignments")
+}
+
+model EmployeeTaskAttachment {
+  id         String       @id @default(uuid()) @db.Uuid
+  schoolId   String       @db.Uuid
+  taskId     String       @db.Uuid
+  fileName   String       @db.VarChar(255)
+  fileUrl    String
+  uploadedBy String?      @db.Uuid
+  createdAt  DateTime     @default(now())
+  task       EmployeeTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("employee_task_attachments")
+}
+
+model EmployeeTaskHistory {
+  id        String       @id @default(uuid()) @db.Uuid
+  schoolId  String       @db.Uuid
+  taskId    String       @db.Uuid
+  action    String       @db.VarChar(40)
+  notes     String?
+  actorId   String?      @db.Uuid
+  actorName String?      @db.VarChar(150)
+  createdAt DateTime     @default(now())
+  task      EmployeeTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@map("employee_task_history")
+}
+
+model EmployeeAnnouncementRead {
+  id             String   @id @default(uuid()) @db.Uuid
+  schoolId       String   @db.Uuid
+  announcementId String   @db.Uuid
+  userId         String   @db.Uuid
+  readAt         DateTime @default(now())
+
+  @@unique([announcementId, userId])
+  @@map("employee_announcement_reads")
+}
+
+model EmployeeWorkspacePreference {
+  id                 String   @id @default(uuid()) @db.Uuid
+  schoolId           String   @db.Uuid
+  userId             String   @unique @db.Uuid
+  languagePreference String   @default("English") @db.VarChar(40)
+  timezoneDisplay    String   @default("Asia/Kolkata") @db.VarChar(60)
+  emailNotifications Boolean  @default(true)
+  pushNotifications  Boolean  @default(true)
+  compactSidebar     Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
+
+  @@map("employee_workspace_preferences")
+}

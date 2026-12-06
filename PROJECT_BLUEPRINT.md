@@ -206,3 +206,11 @@ Every school has:
   3. Built `backend/src/routes/guardians.routes.js` (`/api/v1/school/guardians/*` dashboard, directory, profile, multi-student relationships with history, hashed invitations + resend/revoke, account suspend/reactivate, communication preferences, authorized pickups with auto-expiry, and CSV export).
   4. Built `GuardiansScreen.tsx` and wired into `AppShell.tsx` & `App.tsx` (`parents` tab).
 - **Current Phase:** **Phase 4 — Parent & Guardian Management** Complete & Synced. Ready for **NEXT**.
+
+### Entry 22 — Prompt 17: Teacher & Staff Portal / Employee Workspace (2026-12-06)
+- **Conclusion:**
+  1. Added `employee_tasks`, `employee_task_assignments`, `employee_task_attachments`, `employee_task_history`, `employee_announcement_reads`, and `employee_workspace_preferences` in `migrate.js`, `bootstrap.js`, and `prisma/schema.prisma`.
+  2. Added 16 granular `employee.*` RBAC permissions in `backend/src/constants/permissions.js`.
+  3. Built `backend/src/routes/employeeWorkspace.routes.js` (`/api/v1/employee/*` role-adaptive dashboard, dynamic navigation, self-service profile & documents, assignment-scoped classes/subjects/students, timetable integration contract, tasks, department view, announcements with read tracking, workspace preferences) and `backend/src/routes/employeeTasks.routes.js` (`/api/v1/school/employee-tasks/*`).
+  4. Built `EmployeeWorkspaceScreen.tsx` and wired `workspace` (`My Workspace`) into `AppShell.tsx` & `App.tsx`.
+- **Current Phase:** **Phase 4 — Teacher & Staff Portal / Employee Workspace** Complete & Synced. Ready for **NEXT**.
