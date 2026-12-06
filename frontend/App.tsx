@@ -25,6 +25,7 @@ import { EmployeesScreen } from './src/screens/EmployeesScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RolesScreen } from './src/screens/RolesScreen';
 import { SchoolProfileScreen } from './src/screens/SchoolProfileScreen';
+import { SchoolSettingsScreen } from './src/screens/SchoolSettingsScreen';
 import { SchoolsScreen } from './src/screens/SchoolsScreen';
 import { SubjectsScreen } from './src/screens/SubjectsScreen';
 import { UsersScreen } from './src/screens/UsersScreen';
@@ -90,7 +91,8 @@ function MainApp() {
         {activeTab === 'calendar' && <CalendarScreen />}
         {activeTab === 'roles' && <RolesScreen />}
         {activeTab === 'users' && <UsersScreen />}
-        {(activeTab === 'theme' || activeTab === 'setup') && <SchoolProfileScreen />}
+        {activeTab === 'theme' && <SchoolProfileScreen />}
+        {activeTab === 'setup' && <SchoolSettingsScreen onNavigate={setActiveTab} />}
         {isComingSoon ? (
           <Card>
             <EmptyState

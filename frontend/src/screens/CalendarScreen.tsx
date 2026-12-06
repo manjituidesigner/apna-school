@@ -165,15 +165,15 @@ function normalizeDate(val: string | undefined | null): string {
   return val.slice(0, 10);
 }
 
-function dayTypeBadgeTone(dt: WorkingDayItem['dayType']): 'success' | 'neutral' | 'warning' | 'info' {
+function dayTypeBadgeTone(dt: WorkingDayItem['dayType']): 'success' | 'neutral' | 'warning' | 'purple' {
   if (dt === 'WORKING') return 'success';
   if (dt === 'HALF_DAY') return 'warning';
-  if (dt === 'OPTIONAL_WORKING') return 'info';
+  if (dt === 'OPTIONAL_WORKING') return 'purple';
   return 'neutral';
 }
 
 export function CalendarScreen() {
-  const { colours } = useTheme();
+  const { theme } = useTheme();
   const { isMobile } = useResponsive();
   const { user } = useAuth();
   const toast = useToast();
@@ -705,11 +705,11 @@ export function CalendarScreen() {
       label: 'Holiday',
       render: (h) => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={[styles.colourDot, { backgroundColor: h.colour || colours.danger }]} />
+          <View style={[styles.colourDot, { backgroundColor: h.colour || theme.danger }]} />
           <View>
-            <Text style={[styles.cellTitle, { color: colours.text }]}>{h.name}</Text>
+            <Text style={[styles.cellTitle, { color: theme.text }]}>{h.name}</Text>
             {h.description ? (
-              <Text style={[styles.cellSub, { color: colours.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.cellSub, { color: theme.textMuted }]} numberOfLines={1}>
                 {h.description}
               </Text>
             ) : null}
@@ -720,7 +720,7 @@ export function CalendarScreen() {
     {
       key: 'category',
       label: 'Category',
-      render: (h) => <Badge label={h.category} tone="info" />,
+      render: (h) => <Badge label={h.category} tone="purple" />,
     },
     {
       key: 'dates',
@@ -729,7 +729,7 @@ export function CalendarScreen() {
         const s = normalizeDate(h.start_date);
         const e = normalizeDate(h.end_date);
         return (
-          <Text style={[styles.cellText, { color: colours.text }]}>
+          <Text style={[styles.cellText, { color: theme.text }]}>
             {s === e ? s : `${s} → ${e}`}
           </Text>
         );
@@ -754,23 +754,23 @@ export function CalendarScreen() {
         canManage ? (
           <View style={{ flexDirection: 'row', gap: 6 }}>
             <Pressable onPress={() => openEditHoliday(h)} style={styles.iconBtn}>
-              <Edit3 size={16} color={colours.primary} />
+              <Edit3 size={16} color={theme.primary} />
             </Pressable>
             <Pressable
               onPress={() => openCreateHoliday({ ...h, name: `${h.name} (Copy)` })}
               style={styles.iconBtn}
             >
-              <Copy size={16} color={colours.textSecondary} />
+              <Copy size={16} color={theme.textMuted} />
             </Pressable>
             <Pressable onPress={() => handleToggleHolidayStatus(h)} style={styles.iconBtn}>
-              <Archive size={16} color={colours.warning} />
+              <Archive size={16} color={theme.warning} />
             </Pressable>
             <Pressable onPress={() => handleDeleteHoliday(h)} style={styles.iconBtn}>
-              <Trash2 size={16} color={colours.danger} />
+              <Trash2 size={16} color={theme.danger} />
             </Pressable>
           </View>
         ) : (
-          <Text style={[styles.cellSub, { color: colours.textMuted }]}>View only</Text>
+          <Text style={[styles.cellSub, { color: theme.textMuted }]}>View only</Text>
         ),
     },
   ];
@@ -782,24 +782,22 @@ export function CalendarScreen() {
       {/* Page Header */}
       <View style={[styles.headerRow, isMobile && { flexDirection: 'column', alignItems: 'flex-start' }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.breadcrumb, { color: colours.textMuted }]}>
+          <Text style={[styles.breadcrumb, { color: theme.textMuted }]}>
             Dashboard / School Setup / Calendar & Holidays
           </Text>
-          <Text style={[styles.pageTitle, { color: colours.text }]}>School Calendar</Text>
-          <Text style={[styles.pageSubtitle, { color: colours.textSecondary }]}>
+          <Text style={[styles.pageTitle, { color: theme.text }]}>School Calendar</Text>
+          <Text style={[styles.pageSubtitle, { color: theme.textMuted }]}>
             Manage weekly offs, holidays, vacations, special working days and school timings.
           </Text>
         </View>
         {canManage && (
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            <Button
-              label="Import CSV"
+            <Button title="Import CSV"
               variant="secondary"
-              icon={<Upload size={16} color={colours.text} />}
+              icon={<Upload size={16} color={theme.text} />}
               onPress={() => setImportModalOpen(true)}
             />
-            <Button
-              label="Add Holiday"
+            <Button title="Add Holiday"
               variant="primary"
               icon={<Plus size={16} color="#FFFFFF" />}
               onPress={() => openCreateHoliday()}
@@ -821,50 +819,50 @@ export function CalendarScreen() {
         <View style={styles.kpiGrid}>
           <View style={{ width: isMobile ? '48%' : '15.5%' }}>
             <StatCard
-              label="Month Days"
+              title="Month Days"
               value={String(summary?.totalCalendarDays ?? 0)}
-              icon={<CalendarIcon size={18} color={colours.primary} />}
-              accent={colours.primary}
+              icon={<CalendarIcon size={18} color={theme.primary} />}
+              tone="primary"
             />
           </View>
           <View style={{ width: isMobile ? '48%' : '15.5%' }}>
             <StatCard
-              label="Working Days"
+              title="Working Days"
               value={String(summary?.workingDays ?? 0)}
-              icon={<Briefcase size={18} color={colours.success} />}
-              accent={colours.success}
+              icon={<Briefcase size={18} color={theme.success} />}
+              tone="success"
             />
           </View>
           <View style={{ width: isMobile ? '48%' : '15.5%' }}>
             <StatCard
-              label="Active Holidays"
+              title="Active Holidays"
               value={String(summary?.holidays ?? 0)}
-              icon={<Sun size={18} color={colours.danger} />}
-              accent={colours.danger}
+              icon={<Sun size={18} color={theme.danger} />}
+              tone="danger"
             />
           </View>
           <View style={{ width: isMobile ? '48%' : '15.5%' }}>
             <StatCard
-              label="Upcoming"
+              title="Upcoming"
               value={String(summary?.upcomingHolidays ?? 0)}
-              icon={<CalendarDays size={18} color={colours.warning} />}
-              accent={colours.warning}
+              icon={<CalendarDays size={18} color={theme.warning} />}
+              tone="warning"
             />
           </View>
           <View style={{ width: isMobile ? '48%' : '15.5%' }}>
             <StatCard
-              label="Special Days"
+              title="Special Days"
               value={String(summary?.specialWorkingDays ?? 0)}
               icon={<Sparkles size={18} color="#8B5CF6" />}
-              accent="#8B5CF6"
+              tone="purple"
             />
           </View>
           <View style={{ width: isMobile ? '48%' : '15.5%' }}>
             <StatCard
-              label="School Events"
+              title="School Events"
               value={String(summary?.upcomingEvents ?? 0)}
               icon={<Clock size={18} color="#0EA5E9" />}
-              accent="#0EA5E9"
+              tone="teal"
             />
           </View>
         </View>
@@ -890,12 +888,12 @@ export function CalendarScreen() {
               style={[
                 styles.tabChip,
                 {
-                  backgroundColor: active ? colours.primary : colours.surface,
-                  borderColor: active ? colours.primary : colours.border,
+                  backgroundColor: active ? theme.primary : theme.surface,
+                  borderColor: active ? theme.primary : theme.border,
                 },
               ]}
             >
-              <Text style={[styles.tabLabel, { color: active ? '#FFFFFF' : colours.textSecondary }]}>
+              <Text style={[styles.tabLabel, { color: active ? '#FFFFFF' : theme.textMuted }]}>
                 {tab.label}
               </Text>
             </Pressable>
@@ -916,22 +914,22 @@ export function CalendarScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Pressable
                   onPress={goPrevMonth}
-                  style={[styles.navArrow, { borderColor: colours.border }]}
+                  style={[styles.navArrow, { borderColor: theme.border }]}
                 >
-                  <ChevronLeft size={18} color={colours.text} />
+                  <ChevronLeft size={18} color={theme.text} />
                 </Pressable>
-                <Text style={[styles.monthHeading, { color: colours.text }]}>
+                <Text style={[styles.monthHeading, { color: theme.text }]}>
                   {viewMode === 'year'
                     ? `${cursorYear}`
                     : `${MONTH_NAMES[cursorMonth - 1]} ${cursorYear}`}
                 </Text>
                 <Pressable
                   onPress={goNextMonth}
-                  style={[styles.navArrow, { borderColor: colours.border }]}
+                  style={[styles.navArrow, { borderColor: theme.border }]}
                 >
-                  <ChevronRight size={18} color={colours.text} />
+                  <ChevronRight size={18} color={theme.text} />
                 </Pressable>
-                <Button label="Today" variant="ghost" onPress={goToday} />
+                <Button title="Today" variant="ghost" onPress={goToday} />
               </View>
 
               <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -943,16 +941,16 @@ export function CalendarScreen() {
                       styles.modeBtn,
                       {
                         backgroundColor:
-                          viewMode === mode ? colours.primarySoft : 'transparent',
-                        borderColor: viewMode === mode ? colours.primary : colours.border,
+                          viewMode === mode ? theme.primaryLight : 'transparent',
+                        borderColor: viewMode === mode ? theme.primary : theme.border,
                       },
                     ]}
                   >
                     <Text
                       style={{
-                        fontFamily: FONT_FAMILY.semibold,
+                        fontFamily: FONT_FAMILY.semiBold,
                         fontSize: 12,
-                        color: viewMode === mode ? colours.primary : colours.textSecondary,
+                        color: viewMode === mode ? theme.primary : theme.textMuted,
                         textTransform: 'capitalize',
                       }}
                     >
@@ -974,7 +972,7 @@ export function CalendarScreen() {
               ].map((l) => (
                 <View key={l.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <View style={[styles.legendDot, { backgroundColor: l.colour }]} />
-                  <Text style={{ fontSize: 12, color: colours.textSecondary }}>{l.label}</Text>
+                  <Text style={{ fontSize: 12, color: theme.textMuted }}>{l.label}</Text>
                 </View>
               ))}
             </View>
@@ -984,7 +982,7 @@ export function CalendarScreen() {
               <View style={{ marginTop: SPACING.md }}>
                 <View style={styles.weekHeader}>
                   {WEEKDAY_SHORT.map((d) => (
-                    <Text key={d} style={[styles.weekHeaderText, { color: colours.textMuted }]}>
+                    <Text key={d} style={[styles.weekHeaderText, { color: theme.textMuted }]}>
                       {d}
                     </Text>
                   ))}
@@ -1007,12 +1005,12 @@ export function CalendarScreen() {
                         style={[
                           styles.dayCell,
                           {
-                            borderColor: isSelected ? colours.primary : colours.border,
+                            borderColor: isSelected ? theme.primary : theme.border,
                             backgroundColor: isSelected
-                              ? colours.primarySoft
+                              ? theme.primaryLight
                               : isWeeklyOff
-                                ? colours.surfaceAlt
-                                : colours.surface,
+                                ? theme.surfaceMuted
+                                : theme.surface,
                           },
                         ]}
                       >
@@ -1021,10 +1019,10 @@ export function CalendarScreen() {
                             styles.dayNum,
                             {
                               color: isToday
-                                ? colours.primary
+                                ? theme.primary
                                 : isWeeklyOff
-                                  ? colours.textMuted
-                                  : colours.text,
+                                  ? theme.textMuted
+                                  : theme.text,
                             },
                           ]}
                         >
@@ -1078,15 +1076,15 @@ export function CalendarScreen() {
                       style={[
                         styles.weekCard,
                         {
-                          borderColor: isSelected ? colours.primary : colours.border,
-                          backgroundColor: isSelected ? colours.primarySoft : colours.surface,
+                          borderColor: isSelected ? theme.primary : theme.border,
+                          backgroundColor: isSelected ? theme.primaryLight : theme.surface,
                         },
                       ]}
                     >
-                      <Text style={{ fontSize: 12, color: colours.textMuted }}>
+                      <Text style={{ fontSize: 12, color: theme.textMuted }}>
                         {WEEKDAY_SHORT[cell.dow]}
                       </Text>
-                      <Text style={{ fontSize: 18, fontFamily: FONT_FAMILY.bold, color: colours.text }}>
+                      <Text style={{ fontSize: 18, fontFamily: FONT_FAMILY.bold, color: theme.text }}>
                         {cell.dayNum}
                       </Text>
                       <Badge label={dayType} tone={dayTypeBadgeTone(dayType)} />
@@ -1136,15 +1134,15 @@ export function CalendarScreen() {
                       }}
                       style={[
                         styles.yearCard,
-                        { borderColor: colours.border, backgroundColor: colours.surface },
+                        { borderColor: theme.border, backgroundColor: theme.surface },
                       ]}
                     >
-                      <Text style={{ fontFamily: FONT_FAMILY.semibold, color: colours.text }}>
+                      <Text style={{ fontFamily: FONT_FAMILY.semiBold, color: theme.text }}>
                         {mName}
                       </Text>
                       <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
                         <Badge label={`${holCount} Holidays`} tone={holCount > 0 ? 'danger' : 'neutral'} />
-                        {vacCount > 0 && <Badge label={`${vacCount} Vac`} tone="info" />}
+                        {vacCount > 0 && <Badge label={`${vacCount} Vac`} tone="purple" />}
                       </View>
                     </Pressable>
                   );
@@ -1157,29 +1155,28 @@ export function CalendarScreen() {
           <Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View>
-                <Text style={[styles.sectionTitle, { color: colours.text }]}>
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>
                   Agenda for {selectedDate}
                 </Text>
-                <Text style={{ fontSize: 13, color: colours.textSecondary }}>
+                <Text style={{ fontSize: 13, color: theme.textMuted }}>
                   Schedule classification: {selectedAgenda.dayType.replace(/_/g, ' ')}
                 </Text>
               </View>
               {canManage && (
-                <Button
-                  label="Add Holiday Here"
+                <Button title="Add Holiday Here"
                   variant="secondary"
-                  icon={<Plus size={15} color={colours.text} />}
+                  icon={<Plus size={15} color={theme.text} />}
                   onPress={() => openCreateHoliday({ start_date: selectedDate, end_date: selectedDate })}
                 />
               )}
             </View>
             <View style={{ marginTop: SPACING.sm, gap: 8 }}>
               {selectedAgenda.holidays.map((h) => (
-                <View key={h.id} style={[styles.agendaItem, { borderColor: colours.border }]}>
+                <View key={h.id} style={[styles.agendaItem, { borderColor: theme.border }]}>
                   <View style={[styles.colourDot, { backgroundColor: h.colour || '#EF4444' }]} />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.cellTitle, { color: colours.text }]}>{h.name}</Text>
-                    <Text style={{ fontSize: 12, color: colours.textSecondary }}>
+                    <Text style={[styles.cellTitle, { color: theme.text }]}>{h.name}</Text>
+                    <Text style={{ fontSize: 12, color: theme.textMuted }}>
                       {h.category} • Scope: {h.scope}
                     </Text>
                   </View>
@@ -1187,23 +1184,23 @@ export function CalendarScreen() {
                 </View>
               ))}
               {selectedAgenda.vacations.map((v) => (
-                <View key={v.id} style={[styles.agendaItem, { borderColor: colours.border }]}>
+                <View key={v.id} style={[styles.agendaItem, { borderColor: theme.border }]}>
                   <View style={[styles.colourDot, { backgroundColor: '#8B5CF6' }]} />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.cellTitle, { color: colours.text }]}>{v.name}</Text>
-                    <Text style={{ fontSize: 12, color: colours.textSecondary }}>
+                    <Text style={[styles.cellTitle, { color: theme.text }]}>{v.name}</Text>
+                    <Text style={{ fontSize: 12, color: theme.textMuted }}>
                       {v.vacation_type} Vacation
                     </Text>
                   </View>
-                  <Badge label="Vacation" tone="info" />
+                  <Badge label="Vacation" tone="purple" />
                 </View>
               ))}
               {selectedAgenda.specials.map((s) => (
-                <View key={s.id} style={[styles.agendaItem, { borderColor: colours.border }]}>
+                <View key={s.id} style={[styles.agendaItem, { borderColor: theme.border }]}>
                   <View style={[styles.colourDot, { backgroundColor: '#10B981' }]} />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.cellTitle, { color: colours.text }]}>{s.title}</Text>
-                    <Text style={{ fontSize: 12, color: colours.textSecondary }}>
+                    <Text style={[styles.cellTitle, { color: theme.text }]}>{s.title}</Text>
+                    <Text style={{ fontSize: 12, color: theme.textMuted }}>
                       {s.working_hours} {s.reason ? `• ${s.reason}` : ''}
                     </Text>
                   </View>
@@ -1211,22 +1208,22 @@ export function CalendarScreen() {
                 </View>
               ))}
               {selectedAgenda.events.map((e) => (
-                <View key={e.id} style={[styles.agendaItem, { borderColor: colours.border }]}>
+                <View key={e.id} style={[styles.agendaItem, { borderColor: theme.border }]}>
                   <View style={[styles.colourDot, { backgroundColor: '#0EA5E9' }]} />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.cellTitle, { color: colours.text }]}>{e.title}</Text>
-                    <Text style={{ fontSize: 12, color: colours.textSecondary }}>
+                    <Text style={[styles.cellTitle, { color: theme.text }]}>{e.title}</Text>
+                    <Text style={{ fontSize: 12, color: theme.textMuted }}>
                       {e.event_type}
                     </Text>
                   </View>
-                  <Badge label="Event" tone="info" />
+                  <Badge label="Event" tone="purple" />
                 </View>
               ))}
               {selectedAgenda.holidays.length === 0 &&
                 selectedAgenda.vacations.length === 0 &&
                 selectedAgenda.specials.length === 0 &&
                 selectedAgenda.events.length === 0 && (
-                  <Text style={{ fontSize: 13, color: colours.textMuted }}>
+                  <Text style={{ fontSize: 13, color: theme.textMuted }}>
                     No holidays, vacations, or special events recorded for {selectedDate}.
                   </Text>
                 )}
@@ -1240,7 +1237,7 @@ export function CalendarScreen() {
         <View style={{ gap: SPACING.md }}>
           {canManage && (
             <Card>
-              <Text style={[styles.sectionTitle, { color: colours.text }]}>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>
                 Quick Indian Holiday Templates ({cursorYear})
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
@@ -1271,13 +1268,12 @@ export function CalendarScreen() {
                   placeholder="Search holidays by name or description..."
                   value={searchQuery}
                   onChangeText={setSearchQuery}
-                  leftIcon={<Search size={16} color={colours.textMuted} />}
+                  leftIcon={<Search size={16} color={theme.textMuted} />}
                 />
               </View>
-              <Button
-                label="Export CSV"
+              <Button title="Export CSV"
                 variant="secondary"
-                icon={<Download size={16} color={colours.text} />}
+                icon={<Download size={16} color={theme.text} />}
                 onPress={handleExportCsv}
               />
             </View>
@@ -1292,8 +1288,8 @@ export function CalendarScreen() {
                     style={[
                       styles.filterChip,
                       {
-                        backgroundColor: active ? colours.primarySoft : colours.surfaceAlt,
-                        borderColor: active ? colours.primary : colours.border,
+                        backgroundColor: active ? theme.primaryLight : theme.surfaceMuted,
+                        borderColor: active ? theme.primary : theme.border,
                       },
                     ]}
                   >
@@ -1301,7 +1297,7 @@ export function CalendarScreen() {
                       style={{
                         fontSize: 12,
                         fontFamily: FONT_FAMILY.medium,
-                        color: active ? colours.primary : colours.textSecondary,
+                        color: active ? theme.primary : theme.textMuted,
                       }}
                     >
                       {cat.replace('_', ' ')}
@@ -1317,7 +1313,7 @@ export function CalendarScreen() {
               <EmptyState
                 title="No holidays configured"
                 description="Add national holidays, festivals, or school holidays using the button above."
-                icon={<Sun size={28} color={colours.textMuted} />}
+                icon={<Sun size={28} color={theme.textMuted} />}
               />
             ) : (
               <DataTable
@@ -1335,16 +1331,15 @@ export function CalendarScreen() {
         <Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View>
-              <Text style={[styles.sectionTitle, { color: colours.text }]}>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>
                 Weekly Working Days Policy
               </Text>
-              <Text style={{ fontSize: 13, color: colours.textSecondary }}>
+              <Text style={{ fontSize: 13, color: theme.textMuted }}>
                 Configure which days of the week are regular working days, half days, or weekly offs.
               </Text>
             </View>
             {canManage && (
-              <Button
-                label="Save Policy"
+              <Button title="Save Policy"
                 variant="primary"
                 loading={savingWorkingDays}
                 onPress={handleSaveWorkingDays}
@@ -1358,12 +1353,12 @@ export function CalendarScreen() {
                 key={day.dayOfWeek}
                 style={[
                   styles.workingDayRow,
-                  { borderColor: colours.border },
+                  { borderColor: theme.border },
                   isMobile && { flexDirection: 'column', alignItems: 'flex-start', gap: 8 },
                 ]}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 140 }}>
-                  <Text style={[styles.cellTitle, { color: colours.text }]}>{day.dayName}</Text>
+                  <Text style={[styles.cellTitle, { color: theme.text }]}>{day.dayName}</Text>
                   <Badge label={day.dayType.replace('_', ' ')} tone={dayTypeBadgeTone(day.dayType)} />
                 </View>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -1382,8 +1377,8 @@ export function CalendarScreen() {
                         style={[
                           styles.filterChip,
                           {
-                            backgroundColor: active ? colours.primary : colours.surfaceAlt,
-                            borderColor: active ? colours.primary : colours.border,
+                            backgroundColor: active ? theme.primary : theme.surfaceMuted,
+                            borderColor: active ? theme.primary : theme.border,
                           },
                         ]}
                       >
@@ -1391,7 +1386,7 @@ export function CalendarScreen() {
                           style={{
                             fontSize: 11,
                             fontFamily: FONT_FAMILY.medium,
-                            color: active ? '#FFFFFF' : colours.textSecondary,
+                            color: active ? '#FFFFFF' : theme.textMuted,
                           }}
                         >
                           {dt.replace(/_/g, ' ')}
@@ -1411,16 +1406,15 @@ export function CalendarScreen() {
         <Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <View>
-              <Text style={[styles.sectionTitle, { color: colours.text }]}>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>
                 Special Working Days
               </Text>
-              <Text style={{ fontSize: 13, color: colours.textSecondary }}>
+              <Text style={{ fontSize: 13, color: theme.textMuted }}>
                 Override weekly offs for extra classes, PTM, or annual events.
               </Text>
             </View>
             {canManage && (
-              <Button
-                label="Add Special Day"
+              <Button title="Add Special Day"
                 variant="primary"
                 icon={<Plus size={16} color="#FFFFFF" />}
                 onPress={() => {
@@ -1439,15 +1433,15 @@ export function CalendarScreen() {
             <EmptyState
               title="No special working days"
               description="Add a special working day when school operates on a weekend or scheduled off."
-              icon={<Sparkles size={28} color={colours.textMuted} />}
+              icon={<Sparkles size={28} color={theme.textMuted} />}
             />
           ) : (
             <View style={{ gap: 10 }}>
               {(specialDaysQuery.data?.specialWorkingDays || []).map((item) => (
-                <View key={item.id} style={[styles.agendaItem, { borderColor: colours.border }]}>
+                <View key={item.id} style={[styles.agendaItem, { borderColor: theme.border }]}>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.cellTitle, { color: colours.text }]}>{item.title}</Text>
-                    <Text style={{ fontSize: 12, color: colours.textSecondary }}>
+                    <Text style={[styles.cellTitle, { color: theme.text }]}>{item.title}</Text>
+                    <Text style={{ fontSize: 12, color: theme.textMuted }}>
                       {normalizeDate(item.work_date)} • {item.working_hours}
                       {item.reason ? ` • ${item.reason}` : ''}
                     </Text>
@@ -1465,7 +1459,7 @@ export function CalendarScreen() {
                       }}
                       style={styles.iconBtn}
                     >
-                      <Edit3 size={16} color={colours.primary} />
+                      <Edit3 size={16} color={theme.primary} />
                     </Pressable>
                   )}
                 </View>
@@ -1480,16 +1474,15 @@ export function CalendarScreen() {
         <Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <View>
-              <Text style={[styles.sectionTitle, { color: colours.text }]}>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>
                 School Vacations
               </Text>
-              <Text style={{ fontSize: 13, color: colours.textSecondary }}>
+              <Text style={{ fontSize: 13, color: theme.textMuted }}>
                 Configure multi-week summer, winter, or festival breaks.
               </Text>
             </View>
             {canManage && (
-              <Button
-                label="Add Vacation"
+              <Button title="Add Vacation"
                 variant="primary"
                 icon={<Plus size={16} color="#FFFFFF" />}
                 onPress={() => {
@@ -1509,20 +1502,20 @@ export function CalendarScreen() {
             <EmptyState
               title="No vacations scheduled"
               description="Define summer, winter, or mid-term breaks for the academic calendar."
-              icon={<CalendarDays size={28} color={colours.textMuted} />}
+              icon={<CalendarDays size={28} color={theme.textMuted} />}
             />
           ) : (
             <View style={{ gap: 10 }}>
               {(vacationsQuery.data?.vacations || []).map((v) => (
-                <View key={v.id} style={[styles.agendaItem, { borderColor: colours.border }]}>
+                <View key={v.id} style={[styles.agendaItem, { borderColor: theme.border }]}>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.cellTitle, { color: colours.text }]}>{v.name}</Text>
-                    <Text style={{ fontSize: 12, color: colours.textSecondary }}>
+                    <Text style={[styles.cellTitle, { color: theme.text }]}>{v.name}</Text>
+                    <Text style={{ fontSize: 12, color: theme.textMuted }}>
                       {normalizeDate(v.start_date)} → {normalizeDate(v.end_date)}
                       {v.description ? ` • ${v.description}` : ''}
                     </Text>
                   </View>
-                  <Badge label={v.vacation_type} tone="info" />
+                  <Badge label={v.vacation_type} tone="purple" />
                   {canManage && (
                     <Pressable
                       onPress={() => {
@@ -1536,7 +1529,7 @@ export function CalendarScreen() {
                       }}
                       style={styles.iconBtn}
                     >
-                      <Edit3 size={16} color={colours.primary} />
+                      <Edit3 size={16} color={theme.primary} />
                     </Pressable>
                   )}
                 </View>
@@ -1551,16 +1544,15 @@ export function CalendarScreen() {
         <Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <View>
-              <Text style={[styles.sectionTitle, { color: colours.text }]}>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>
                 School Bell & Daily Timings
               </Text>
-              <Text style={{ fontSize: 13, color: colours.textSecondary }}>
+              <Text style={{ fontSize: 13, color: theme.textMuted }}>
                 Set opening, assembly, first period, lunch break and dismissal timings.
               </Text>
             </View>
             {canManage && (
-              <Button
-                label="Save Timings"
+              <Button title="Save Timings"
                 variant="primary"
                 loading={savingTiming}
                 onPress={handleSaveTimings}
@@ -1578,8 +1570,8 @@ export function CalendarScreen() {
                   style={[
                     styles.filterChip,
                     {
-                      backgroundColor: active ? colours.primary : colours.surfaceAlt,
-                      borderColor: active ? colours.primary : colours.border,
+                      backgroundColor: active ? theme.primary : theme.surfaceMuted,
+                      borderColor: active ? theme.primary : theme.border,
                     },
                   ]}
                 >
@@ -1587,7 +1579,7 @@ export function CalendarScreen() {
                     style={{
                       fontSize: 12,
                       fontFamily: FONT_FAMILY.medium,
-                      color: active ? '#FFFFFF' : colours.textSecondary,
+                      color: active ? '#FFFFFF' : theme.textMuted,
                     }}
                   >
                     {t.replace('_', ' ')}
@@ -1645,9 +1637,8 @@ export function CalendarScreen() {
         onClose={() => setHolidayModalOpen(false)}
         footer={
           <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
-            <Button label="Cancel" variant="ghost" onPress={() => setHolidayModalOpen(false)} />
-            <Button
-              label={editingHoliday ? 'Save Changes' : 'Create Holiday'}
+            <Button title="Cancel" variant="ghost" onPress={() => setHolidayModalOpen(false)} />
+            <Button title={editingHoliday ? 'Save Changes' : 'Create Holiday'}
               variant="primary"
               loading={savingHoliday}
               onPress={handleSaveHoliday}
@@ -1663,7 +1654,7 @@ export function CalendarScreen() {
             placeholder="e.g., Republic Day"
           />
           <View>
-            <Text style={[styles.fieldLabel, { color: colours.textSecondary }]}>Category</Text>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Category</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {HOLIDAY_CATEGORIES.filter((c) => c !== 'ALL').map((c) => (
                 <Pressable
@@ -1672,15 +1663,15 @@ export function CalendarScreen() {
                   style={[
                     styles.filterChip,
                     {
-                      backgroundColor: holCategory === c ? colours.primary : colours.surfaceAlt,
-                      borderColor: holCategory === c ? colours.primary : colours.border,
+                      backgroundColor: holCategory === c ? theme.primary : theme.surfaceMuted,
+                      borderColor: holCategory === c ? theme.primary : theme.border,
                     },
                   ]}
                 >
                   <Text
                     style={{
                       fontSize: 12,
-                      color: holCategory === c ? '#FFFFFF' : colours.textSecondary,
+                      color: holCategory === c ? '#FFFFFF' : theme.textMuted,
                     }}
                   >
                     {c}
@@ -1702,7 +1693,7 @@ export function CalendarScreen() {
             placeholder="2026-01-26"
           />
           <View>
-            <Text style={[styles.fieldLabel, { color: colours.textSecondary }]}>Badge Colour</Text>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Badge Colour</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {HOLIDAY_COLOURS.map((col) => (
                 <Pressable
@@ -1713,7 +1704,7 @@ export function CalendarScreen() {
                     {
                       backgroundColor: col,
                       borderWidth: holColour === col ? 3 : 0,
-                      borderColor: colours.text,
+                      borderColor: theme.text,
                     },
                   ]}
                 />
@@ -1721,7 +1712,7 @@ export function CalendarScreen() {
             </View>
           </View>
           <View>
-            <Text style={[styles.fieldLabel, { color: colours.textSecondary }]}>Applies To</Text>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Applies To</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {(['ALL', 'CLASSES', 'DEPARTMENTS'] as const).map((sc) => (
                 <Pressable
@@ -1730,15 +1721,15 @@ export function CalendarScreen() {
                   style={[
                     styles.filterChip,
                     {
-                      backgroundColor: holScope === sc ? colours.primary : colours.surfaceAlt,
-                      borderColor: holScope === sc ? colours.primary : colours.border,
+                      backgroundColor: holScope === sc ? theme.primary : theme.surfaceMuted,
+                      borderColor: holScope === sc ? theme.primary : theme.border,
                     },
                   ]}
                 >
                   <Text
                     style={{
                       fontSize: 12,
-                      color: holScope === sc ? '#FFFFFF' : colours.textSecondary,
+                      color: holScope === sc ? '#FFFFFF' : theme.textMuted,
                     }}
                   >
                     {sc}
@@ -1753,12 +1744,12 @@ export function CalendarScreen() {
               style={[
                 styles.filterChip,
                 {
-                  backgroundColor: holNotifyParents ? colours.primarySoft : colours.surfaceAlt,
-                  borderColor: holNotifyParents ? colours.primary : colours.border,
+                  backgroundColor: holNotifyParents ? theme.primaryLight : theme.surfaceMuted,
+                  borderColor: holNotifyParents ? theme.primary : theme.border,
                 },
               ]}
             >
-              <Text style={{ fontSize: 12, color: colours.text }}>
+              <Text style={{ fontSize: 12, color: theme.text }}>
                 {holNotifyParents ? '✓ Notify Parents' : 'Notify Parents'}
               </Text>
             </Pressable>
@@ -1767,12 +1758,12 @@ export function CalendarScreen() {
               style={[
                 styles.filterChip,
                 {
-                  backgroundColor: holNotifyStaff ? colours.primarySoft : colours.surfaceAlt,
-                  borderColor: holNotifyStaff ? colours.primary : colours.border,
+                  backgroundColor: holNotifyStaff ? theme.primaryLight : theme.surfaceMuted,
+                  borderColor: holNotifyStaff ? theme.primary : theme.border,
                 },
               ]}
             >
-              <Text style={{ fontSize: 12, color: colours.text }}>
+              <Text style={{ fontSize: 12, color: theme.text }}>
                 {holNotifyStaff ? '✓ Notify Staff' : 'Notify Staff'}
               </Text>
             </Pressable>
@@ -1793,9 +1784,8 @@ export function CalendarScreen() {
         onClose={() => setImportModalOpen(false)}
         footer={
           <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
-            <Button label="Cancel" variant="ghost" onPress={() => setImportModalOpen(false)} />
-            <Button
-              label="Import Holidays"
+            <Button title="Cancel" variant="ghost" onPress={() => setImportModalOpen(false)} />
+            <Button title="Import Holidays"
               variant="primary"
               loading={importingCsv}
               onPress={handleImportCsv}
@@ -1804,7 +1794,7 @@ export function CalendarScreen() {
         }
       >
         <View style={{ gap: 10 }}>
-          <Text style={{ fontSize: 12, color: colours.textSecondary }}>
+          <Text style={{ fontSize: 12, color: theme.textMuted }}>
             Format: name,category,startDate,endDate,description
           </Text>
           <Input
@@ -1824,9 +1814,8 @@ export function CalendarScreen() {
         onClose={() => setSpecialModalOpen(false)}
         footer={
           <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
-            <Button label="Cancel" variant="ghost" onPress={() => setSpecialModalOpen(false)} />
-            <Button
-              label="Save"
+            <Button title="Cancel" variant="ghost" onPress={() => setSpecialModalOpen(false)} />
+            <Button title="Save"
               variant="primary"
               loading={savingSpecial}
               onPress={handleSaveSpecialDay}
@@ -1869,9 +1858,8 @@ export function CalendarScreen() {
         onClose={() => setVacationModalOpen(false)}
         footer={
           <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
-            <Button label="Cancel" variant="ghost" onPress={() => setVacationModalOpen(false)} />
-            <Button
-              label="Save"
+            <Button title="Cancel" variant="ghost" onPress={() => setVacationModalOpen(false)} />
+            <Button title="Save"
               variant="primary"
               loading={savingVacation}
               onPress={handleSaveVacation}
@@ -1887,7 +1875,7 @@ export function CalendarScreen() {
             placeholder="e.g., Summer Vacation 2026"
           />
           <View>
-            <Text style={[styles.fieldLabel, { color: colours.textSecondary }]}>Type</Text>
+            <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Type</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {VACATION_TYPES.map((vt) => (
                 <Pressable
@@ -1896,15 +1884,15 @@ export function CalendarScreen() {
                   style={[
                     styles.filterChip,
                     {
-                      backgroundColor: vacType === vt ? colours.primary : colours.surfaceAlt,
-                      borderColor: vacType === vt ? colours.primary : colours.border,
+                      backgroundColor: vacType === vt ? theme.primary : theme.surfaceMuted,
+                      borderColor: vacType === vt ? theme.primary : theme.border,
                     },
                   ]}
                 >
                   <Text
                     style={{
                       fontSize: 12,
-                      color: vacType === vt ? '#FFFFFF' : colours.textSecondary,
+                      color: vacType === vt ? '#FFFFFF' : theme.textMuted,
                     }}
                   >
                     {vt}
@@ -1953,11 +1941,11 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   pageTitle: {
-    ...TYPOGRAPHY.title,
+    ...TYPOGRAPHY.pageTitle,
     fontFamily: FONT_FAMILY.bold,
   },
   pageSubtitle: {
-    ...TYPOGRAPHY.caption,
+    ...TYPOGRAPHY.subheading,
     marginTop: 2,
   },
   kpiGrid: {
@@ -1979,7 +1967,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 13,
-    fontFamily: FONT_FAMILY.semibold,
+    fontFamily: FONT_FAMILY.semiBold,
   },
   calToolbar: {
     flexDirection: 'row',
@@ -2026,7 +2014,7 @@ const styles = StyleSheet.create({
     width: '14.285%',
     textAlign: 'center',
     fontSize: 12,
-    fontFamily: FONT_FAMILY.semibold,
+    fontFamily: FONT_FAMILY.semiBold,
   },
   monthGrid: {
     flexDirection: 'row',
@@ -2045,7 +2033,7 @@ const styles = StyleSheet.create({
   },
   dayNum: {
     fontSize: 13,
-    fontFamily: FONT_FAMILY.semibold,
+    fontFamily: FONT_FAMILY.semiBold,
   },
   dotRow: {
     flexDirection: 'row',
@@ -2107,7 +2095,7 @@ const styles = StyleSheet.create({
   },
   cellTitle: {
     fontSize: 14,
-    fontFamily: FONT_FAMILY.semibold,
+    fontFamily: FONT_FAMILY.semiBold,
   },
   cellSub: {
     fontSize: 12,

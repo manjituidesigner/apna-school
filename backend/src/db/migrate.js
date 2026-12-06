@@ -663,6 +663,194 @@ CREATE TABLE IF NOT EXISTS school_domains (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ==================== PROMPT 13: SCHOOL SETTINGS & CONFIGURATION ====================
+
+CREATE TABLE IF NOT EXISTS school_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  display_name VARCHAR(150),
+  official_name VARCHAR(200),
+  default_language VARCHAR(40) NOT NULL DEFAULT 'English',
+  secondary_language VARCHAR(40),
+  default_currency VARCHAR(15) NOT NULL DEFAULT 'INR',
+  country VARCHAR(80) NOT NULL DEFAULT 'India',
+  timezone VARCHAR(60) NOT NULL DEFAULT 'Asia/Kolkata',
+  date_format VARCHAR(30) NOT NULL DEFAULT 'DD/MM/YYYY',
+  time_format VARCHAR(20) NOT NULL DEFAULT '12-hour',
+  number_format VARCHAR(30) NOT NULL DEFAULT 'en-IN',
+  first_day_of_week VARCHAR(20) NOT NULL DEFAULT 'Monday',
+  default_academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_localization_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  supported_languages JSONB NOT NULL DEFAULT '["English","Hindi","Punjabi"]'::jsonb,
+  allow_user_language_override BOOLEAN NOT NULL DEFAULT TRUE,
+  date_localization BOOLEAN NOT NULL DEFAULT TRUE,
+  number_localization BOOLEAN NOT NULL DEFAULT TRUE,
+  currency_formatting BOOLEAN NOT NULL DEFAULT TRUE,
+  timezone_aware_display BOOLEAN NOT NULL DEFAULT TRUE,
+  translation_overrides JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_academic_preferences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  default_promotion_behavior VARCHAR(40) NOT NULL DEFAULT 'MANUAL_REVIEW',
+  attendance_working_day_rules VARCHAR(40) NOT NULL DEFAULT 'CALENDAR_BASED',
+  exam_grading_preference VARCHAR(40) NOT NULL DEFAULT 'PERCENTAGE_AND_GRADE',
+  result_publication_preference VARCHAR(40) NOT NULL DEFAULT 'ADMIN_APPROVAL',
+  student_ranking_visibility VARCHAR(40) NOT NULL DEFAULT 'DISABLED',
+  parent_result_access BOOLEAN NOT NULL DEFAULT TRUE,
+  homework_visibility VARCHAR(40) NOT NULL DEFAULT 'STUDENTS_AND_PARENTS',
+  classwork_visibility VARCHAR(40) NOT NULL DEFAULT 'STUDENTS_AND_PARENTS',
+  syllabus_progress_visibility VARCHAR(40) NOT NULL DEFAULT 'STUDENTS_AND_PARENTS',
+  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_attendance_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  marking_method VARCHAR(40) NOT NULL DEFAULT 'DAILY',
+  default_status VARCHAR(30) NOT NULL DEFAULT 'UNMARKED',
+  cutoff_time VARCHAR(20) NOT NULL DEFAULT '10:30',
+  late_arrival_threshold_mins INT NOT NULL DEFAULT 15,
+  half_day_rules VARCHAR(60) NOT NULL DEFAULT 'BEFORE_12_30',
+  correction_permission VARCHAR(40) NOT NULL DEFAULT 'CLASS_TEACHER_SAME_DAY',
+  locking_policy VARCHAR(40) NOT NULL DEFAULT 'LOCK_AFTER_48_HOURS',
+  parent_absence_notification BOOLEAN NOT NULL DEFAULT TRUE,
+  reminder_schedule VARCHAR(40) NOT NULL DEFAULT '10:00',
+  auto_mark_absent_disabled BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_notification_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  channel_in_app BOOLEAN NOT NULL DEFAULT TRUE,
+  channel_push BOOLEAN NOT NULL DEFAULT TRUE,
+  channel_email BOOLEAN NOT NULL DEFAULT TRUE,
+  channel_sms BOOLEAN NOT NULL DEFAULT FALSE,
+  parent_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+  student_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+  teacher_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+  staff_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+  attendance_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+  homework_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+  fee_reminders BOOLEAN NOT NULL DEFAULT TRUE,
+  leave_approval_updates BOOLEAN NOT NULL DEFAULT TRUE,
+  holiday_announcements BOOLEAN NOT NULL DEFAULT TRUE,
+  exam_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+  event_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+  quiet_hours_start VARCHAR(10) NOT NULL DEFAULT '21:00',
+  quiet_hours_end VARCHAR(10) NOT NULL DEFAULT '07:00',
+  delivery_preference VARCHAR(40) NOT NULL DEFAULT 'IMMEDIATE',
+  default_recipient_groups JSONB NOT NULL DEFAULT '["PARENTS","TEACHERS"]'::jsonb,
+  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_security_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  session_timeout_mins INT NOT NULL DEFAULT 60,
+  max_login_attempts INT NOT NULL DEFAULT 5,
+  otp_expiry_mins INT NOT NULL DEFAULT 5,
+  otp_resend_cooldown_secs INT NOT NULL DEFAULT 45,
+  account_lockout_mins INT NOT NULL DEFAULT 15,
+  allowed_auth_methods JSONB NOT NULL DEFAULT '["MOBILE_OTP"]'::jsonb,
+  active_session_visibility BOOLEAN NOT NULL DEFAULT TRUE,
+  device_session_management BOOLEAN NOT NULL DEFAULT TRUE,
+  login_history_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  suspicious_login_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+  default_new_employee_role VARCHAR(60) NOT NULL DEFAULT 'SCHOOL_STAFF',
+  default_parent_access BOOLEAN NOT NULL DEFAULT TRUE,
+  student_account_availability BOOLEAN NOT NULL DEFAULT TRUE,
+  employee_invitation_policy VARCHAR(40) NOT NULL DEFAULT 'ADMIN_INVITE_ONLY',
+  parent_student_linking_approval BOOLEAN NOT NULL DEFAULT TRUE,
+  role_assignment_approval BOOLEAN NOT NULL DEFAULT TRUE,
+  account_activation_policy VARCHAR(40) NOT NULL DEFAULT 'VERIFIED_ADMIN_APPROVAL',
+  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_privacy_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  storage_region VARCHAR(60) NOT NULL DEFAULT 'ap-south-1 (India)',
+  document_retention_days INT NOT NULL DEFAULT 1825,
+  audit_log_retention_days INT NOT NULL DEFAULT 365,
+  data_export_permission VARCHAR(40) NOT NULL DEFAULT 'SCHOOL_SUPER_ADMIN_ONLY',
+  require_export_approval BOOLEAN NOT NULL DEFAULT TRUE,
+  allow_student_export BOOLEAN NOT NULL DEFAULT TRUE,
+  allow_employee_export BOOLEAN NOT NULL DEFAULT TRUE,
+  privacy_notice_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_workflow_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  admission_approval_required BOOLEAN NOT NULL DEFAULT TRUE,
+  parent_verification_required BOOLEAN NOT NULL DEFAULT TRUE,
+  student_id_pattern VARCHAR(60) NOT NULL DEFAULT 'SCH-{YYYY}-{SEQ}',
+  leave_approval_workflow VARCHAR(40) NOT NULL DEFAULT 'SINGLE_LEVEL',
+  leave_default_approver VARCHAR(60) NOT NULL DEFAULT 'PRINCIPAL',
+  leave_multi_level_approval BOOLEAN NOT NULL DEFAULT FALSE,
+  emergency_leave_rules VARCHAR(60) NOT NULL DEFAULT 'NOTIFY_IMMEDIATELY',
+  late_fee_rules VARCHAR(60) NOT NULL DEFAULT 'GRACE_5_DAYS',
+  fee_reminder_preference VARCHAR(40) NOT NULL DEFAULT '3_DAYS_BEFORE_DUE',
+  receipt_number_format VARCHAR(60) NOT NULL DEFAULT 'RCPT-{YYYY}-{SEQ}',
+  student_document_verification BOOLEAN NOT NULL DEFAULT TRUE,
+  employee_document_verification BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_system_preferences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  default_dashboard_view VARCHAR(40) NOT NULL DEFAULT 'OVERVIEW',
+  sidebar_behaviour VARCHAR(30) NOT NULL DEFAULT 'EXPANDED',
+  default_table_page_size INT NOT NULL DEFAULT 25,
+  default_search_behaviour VARCHAR(30) NOT NULL DEFAULT 'INSTANT',
+  auto_refresh_seconds INT NOT NULL DEFAULT 0,
+  school_branding_display BOOLEAN NOT NULL DEFAULT TRUE,
+  maintenance_notification_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS school_setting_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  section VARCHAR(50) NOT NULL,
+  action VARCHAR(40) NOT NULL DEFAULT 'UPDATE',
+  changes JSONB NOT NULL DEFAULT '{}'::jsonb,
+  changed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  changed_by_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_school_setting_history_school ON school_setting_history(school_id, created_at DESC);
 `;
 
 async function migrate() {

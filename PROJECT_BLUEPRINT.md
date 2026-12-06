@@ -174,3 +174,11 @@ Every school has:
   2. Built `backend/src/routes/calendar.routes.js` (`/api/v1/school/calendar/*`, `/holidays/*`, `/working-days`, `/special-working-days/*`, `/vacations/*`) with overlap detection warning, transaction safety, and strict `school_id` tenant isolation.
   3. Built `CalendarScreen.tsx` (6 real KPIs, Month/Week/Year views, Selected Date Agenda, Holiday Directory with Indian templates + CSV import/export + duplicate/archive/delete, Working Days policy, Special Working Days, Vacations, and School Timings) and wired into `AppShell` & `App.tsx`.
 - **Current Phase:** **Phase 3 — Screen 10 (School Calendar & Holidays)** Complete & Synced. Ready for **NEXT** (School Settings & Configuration).
+
+### Entry 18 — Prompt 13: Screen 11 School Settings & Configuration + Global Modal Mobile Scroll Fix (2026-12-06)
+- **Conclusion:**
+  1. Fixed `ModalDialog.tsx` globally with `SafeAreaView`, `paddingVertical` top/bottom margins, `maxHeight: '90%'`, and internal `ScrollView` so all popups scroll cleanly on mobile devices.
+  2. Added 10 relational settings & audit tables (`school_settings`, `school_localization_settings`, `school_academic_preferences`, `school_attendance_settings`, `school_notification_settings`, `school_security_settings`, `school_privacy_settings`, `school_workflow_settings`, `school_system_preferences`, `school_setting_history`) in `migrate.js`, `bootstrap.js`, and `prisma/schema.prisma`.
+  3. Built `backend/src/routes/settings.routes.js` (`/api/v1/school/settings`, section `PUT` endpoints, `POST /settings/export-request`, `POST /settings/reset`, `GET /settings/audit-history`) enforcing platform security bounds, RBAC, tenant isolation, and transactional audit logging.
+  4. Built `frontend/src/utils/localization.ts` (centralized EN/HI/PA translations, currency/number/date/timezone formatters, per-user language preference) and `SchoolSettingsScreen.tsx` (12-section desktop sidebar / mobile horizontal nav, Overview completion tracker, all settings forms, unsaved changes banner, Reset confirmation, Audit History), wired into `App.tsx` (`setup` tab).
+- **Current Phase:** **Phase 3 — Screen 11 (School Settings & Configuration)** Complete & Synced. Ready for **NEXT** (Student Admission & Registration).

@@ -796,3 +796,208 @@ model SchoolAcademicSettings {
 
   @@map("school_academic_settings")
 }
+
+model SchoolSettings {
+  id                       String   @id @default(uuid()) @db.Uuid
+  schoolId                 String   @unique @db.Uuid
+  displayName              String?  @db.VarChar(150)
+  officialName             String?  @db.VarChar(200)
+  defaultLanguage          String   @default("English") @db.VarChar(40)
+  secondaryLanguage        String?  @db.VarChar(40)
+  defaultCurrency          String   @default("INR") @db.VarChar(15)
+  country                  String   @default("India") @db.VarChar(80)
+  timezone                 String   @default("Asia/Kolkata") @db.VarChar(60)
+  dateFormat               String   @default("DD/MM/YYYY") @db.VarChar(30)
+  timeFormat               String   @default("12-hour") @db.VarChar(20)
+  numberFormat             String   @default("en-IN") @db.VarChar(30)
+  firstDayOfWeek           String   @default("Monday") @db.VarChar(20)
+  defaultAcademicSessionId String?  @db.Uuid
+  updatedBy                String?  @db.Uuid
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  @@map("school_settings")
+}
+
+model SchoolLocalizationSettings {
+  id                          String   @id @default(uuid()) @db.Uuid
+  schoolId                    String   @unique @db.Uuid
+  supportedLanguages          Json     @default("[\"English\",\"Hindi\",\"Punjabi\"]")
+  allowUserLanguageOverride   Boolean  @default(true)
+  dateLocalization            Boolean  @default(true)
+  numberLocalization          Boolean  @default(true)
+  currencyFormatting          Boolean  @default(true)
+  timezoneAwareDisplay        Boolean  @default(true)
+  translationOverrides        Json     @default("{}")
+  updatedBy                   String?  @db.Uuid
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @updatedAt
+
+  @@map("school_localization_settings")
+}
+
+model SchoolAcademicPreferences {
+  id                          String   @id @default(uuid()) @db.Uuid
+  schoolId                    String   @unique @db.Uuid
+  defaultPromotionBehavior    String   @default("MANUAL_REVIEW") @db.VarChar(40)
+  attendanceWorkingDayRules   String   @default("CALENDAR_BASED") @db.VarChar(40)
+  examGradingPreference       String   @default("PERCENTAGE_AND_GRADE") @db.VarChar(40)
+  resultPublicationPreference String   @default("ADMIN_APPROVAL") @db.VarChar(40)
+  studentRankingVisibility    String   @default("DISABLED") @db.VarChar(40)
+  parentResultAccess          Boolean  @default(true)
+  homeworkVisibility          String   @default("STUDENTS_AND_PARENTS") @db.VarChar(40)
+  classworkVisibility         String   @default("STUDENTS_AND_PARENTS") @db.VarChar(40)
+  syllabusProgressVisibility  String   @default("STUDENTS_AND_PARENTS") @db.VarChar(40)
+  updatedBy                   String?  @db.Uuid
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @updatedAt
+
+  @@map("school_academic_preferences")
+}
+
+model SchoolAttendanceSettings {
+  id                         String   @id @default(uuid()) @db.Uuid
+  schoolId                   String   @unique @db.Uuid
+  markingMethod              String   @default("DAILY") @db.VarChar(40)
+  defaultStatus              String   @default("UNMARKED") @db.VarChar(30)
+  cutoffTime                 String   @default("10:30") @db.VarChar(20)
+  lateArrivalThresholdMins   Int      @default(15)
+  halfDayRules               String   @default("BEFORE_12_30") @db.VarChar(60)
+  correctionPermission       String   @default("CLASS_TEACHER_SAME_DAY") @db.VarChar(40)
+  lockingPolicy              String   @default("LOCK_AFTER_48_HOURS") @db.VarChar(40)
+  parentAbsenceNotification  Boolean  @default(true)
+  reminderSchedule           String   @default("10:00") @db.VarChar(40)
+  autoMarkAbsentDisabled     Boolean  @default(true)
+  updatedBy                  String?  @db.Uuid
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  @@map("school_attendance_settings")
+}
+
+model SchoolNotificationSettings {
+  id                     String   @id @default(uuid()) @db.Uuid
+  schoolId               String   @unique @db.Uuid
+  channelInApp           Boolean  @default(true)
+  channelPush            Boolean  @default(true)
+  channelEmail           Boolean  @default(true)
+  channelSms             Boolean  @default(false)
+  parentNotifications    Boolean  @default(true)
+  studentNotifications   Boolean  @default(true)
+  teacherNotifications   Boolean  @default(true)
+  staffNotifications     Boolean  @default(true)
+  attendanceAlerts       Boolean  @default(true)
+  homeworkAlerts         Boolean  @default(true)
+  feeReminders           Boolean  @default(true)
+  leaveApprovalUpdates   Boolean  @default(true)
+  holidayAnnouncements   Boolean  @default(true)
+  examNotifications      Boolean  @default(true)
+  eventNotifications     Boolean  @default(true)
+  quietHoursStart        String   @default("21:00") @db.VarChar(10)
+  quietHoursEnd          String   @default("07:00") @db.VarChar(10)
+  deliveryPreference     String   @default("IMMEDIATE") @db.VarChar(40)
+  defaultRecipientGroups Json     @default("[\"PARENTS\",\"TEACHERS\"]")
+  updatedBy              String?  @db.Uuid
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@map("school_notification_settings")
+}
+
+model SchoolSecuritySettings {
+  id                           String   @id @default(uuid()) @db.Uuid
+  schoolId                     String   @unique @db.Uuid
+  sessionTimeoutMins           Int      @default(60)
+  maxLoginAttempts             Int      @default(5)
+  otpExpiryMins                Int      @default(5)
+  otpResendCooldownSecs        Int      @default(45)
+  accountLockoutMins           Int      @default(15)
+  allowedAuthMethods           Json     @default("[\"MOBILE_OTP\"]")
+  activeSessionVisibility      Boolean  @default(true)
+  deviceSessionManagement      Boolean  @default(true)
+  loginHistoryEnabled          Boolean  @default(true)
+  suspiciousLoginAlerts        Boolean  @default(true)
+  defaultNewEmployeeRole       String   @default("SCHOOL_STAFF") @db.VarChar(60)
+  defaultParentAccess          Boolean  @default(true)
+  studentAccountAvailability   Boolean  @default(true)
+  employeeInvitationPolicy     String   @default("ADMIN_INVITE_ONLY") @db.VarChar(40)
+  parentStudentLinkingApproval Boolean  @default(true)
+  roleAssignmentApproval       Boolean  @default(true)
+  accountActivationPolicy      String   @default("VERIFIED_ADMIN_APPROVAL") @db.VarChar(40)
+  updatedBy                    String?  @db.Uuid
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+
+  @@map("school_security_settings")
+}
+
+model SchoolPrivacySettings {
+  id                    String   @id @default(uuid()) @db.Uuid
+  schoolId              String   @unique @db.Uuid
+  storageRegion         String   @default("ap-south-1 (India)") @db.VarChar(60)
+  documentRetentionDays Int      @default(1825)
+  auditLogRetentionDays Int      @default(365)
+  dataExportPermission  String   @default("SCHOOL_SUPER_ADMIN_ONLY") @db.VarChar(40)
+  requireExportApproval Boolean  @default(true)
+  allowStudentExport    Boolean  @default(true)
+  allowEmployeeExport   Boolean  @default(true)
+  privacyNoticeEnabled  Boolean  @default(true)
+  updatedBy             String?  @db.Uuid
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@map("school_privacy_settings")
+}
+
+model SchoolWorkflowSettings {
+  id                           String   @id @default(uuid()) @db.Uuid
+  schoolId                     String   @unique @db.Uuid
+  admissionApprovalRequired    Boolean  @default(true)
+  parentVerificationRequired   Boolean  @default(true)
+  studentIdPattern             String   @default("SCH-{YYYY}-{SEQ}") @db.VarChar(60)
+  leaveApprovalWorkflow        String   @default("SINGLE_LEVEL") @db.VarChar(40)
+  leaveDefaultApprover         String   @default("PRINCIPAL") @db.VarChar(60)
+  leaveMultiLevelApproval      Boolean  @default(false)
+  emergencyLeaveRules          String   @default("NOTIFY_IMMEDIATELY") @db.VarChar(60)
+  lateFeeRules                 String   @default("GRACE_5_DAYS") @db.VarChar(60)
+  feeReminderPreference        String   @default("3_DAYS_BEFORE_DUE") @db.VarChar(40)
+  receiptNumberFormat          String   @default("RCPT-{YYYY}-{SEQ}") @db.VarChar(60)
+  studentDocumentVerification  Boolean  @default(true)
+  employeeDocumentVerification Boolean  @default(true)
+  updatedBy                    String?  @db.Uuid
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+
+  @@map("school_workflow_settings")
+}
+
+model SchoolSystemPreferences {
+  id                             String   @id @default(uuid()) @db.Uuid
+  schoolId                       String   @unique @db.Uuid
+  defaultDashboardView           String   @default("OVERVIEW") @db.VarChar(40)
+  sidebarBehaviour               String   @default("EXPANDED") @db.VarChar(30)
+  defaultTablePageSize           Int      @default(25)
+  defaultSearchBehaviour         String   @default("INSTANT") @db.VarChar(30)
+  autoRefreshSeconds             Int      @default(0)
+  schoolBrandingDisplay          Boolean  @default(true)
+  maintenanceNotificationEnabled Boolean  @default(true)
+  updatedBy                      String?  @db.Uuid
+  createdAt                      DateTime @default(now())
+  updatedAt                      DateTime @updatedAt
+
+  @@map("school_system_preferences")
+}
+
+model SchoolSettingHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  section       String   @db.VarChar(50)
+  action        String   @default("UPDATE") @db.VarChar(40)
+  changes       Json     @default("{}")
+  changedBy     String?  @db.Uuid
+  changedByName String?  @db.VarChar(150)
+  createdAt     DateTime @default(now())
+
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@map("school_setting_history")
+}
