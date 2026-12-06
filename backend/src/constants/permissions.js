@@ -25,6 +25,19 @@ const AVAILABLE_PERMISSIONS = [
   { key: 'admissions.student.enroll', label: 'Enroll Approved Students', group: 'Admissions' },
   { key: 'admissions.capacity.manage', label: 'Manage Admission Seat Capacity', group: 'Admissions' },
   { key: 'admissions.export', label: 'Export Admission Records', group: 'Admissions' },
+  { key: 'students.view', label: 'View Student Directory', group: 'Students' },
+  { key: 'students.create', label: 'Create Students', group: 'Students' },
+  { key: 'students.update', label: 'Update Student Profiles', group: 'Students' },
+  { key: 'students.status.manage', label: 'Manage Student Status', group: 'Students' },
+  { key: 'students.archive', label: 'Archive Students', group: 'Students' },
+  { key: 'students.export', label: 'Export Student Data', group: 'Students' },
+  { key: 'students.import', label: 'Bulk Import Students', group: 'Students' },
+  { key: 'students.guardians.view', label: 'View Student Guardians', group: 'Students' },
+  { key: 'students.guardians.manage', label: 'Manage Student Guardians', group: 'Students' },
+  { key: 'students.documents.view', label: 'View Student Documents', group: 'Students' },
+  { key: 'students.documents.upload', label: 'Upload Student Documents', group: 'Students' },
+  { key: 'students.documents.delete', label: 'Delete Student Documents', group: 'Students' },
+  { key: 'students.history.view', label: 'View Student Audit & History', group: 'Students' },
 ];
 
 const SYSTEM_ROLE_SLUGS = {

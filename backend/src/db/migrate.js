@@ -1066,6 +1066,106 @@ CREATE TABLE IF NOT EXISTS admission_status_history (
   changed_by_name VARCHAR(150),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ==================== PROMPT 15: STUDENT DIRECTORY & PROFILE MANAGEMENT ====================
+
+ALTER TABLE students ADD COLUMN IF NOT EXISTS first_name VARCHAR(80);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS middle_name VARCHAR(80);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS last_name VARCHAR(80);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS registration_no VARCHAR(60);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS admission_date DATE DEFAULT CURRENT_DATE;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE';
+ALTER TABLE students ADD COLUMN IF NOT EXISTS academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL;
+ALTER TABLE students ADD COLUMN IF NOT EXISTS previous_school VARCHAR(180);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS previous_class VARCHAR(60);
+ALTER TABLE students ADD COLUMN IF NOT EXISTS previous_session VARCHAR(40);
+
+ALTER TABLE student_guardians ADD COLUMN IF NOT EXISTS authorized_pickup BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE student_guardians ADD COLUMN IF NOT EXISTS address TEXT;
+
+ALTER TABLE student_enrollments ADD COLUMN IF NOT EXISTS start_date DATE DEFAULT CURRENT_DATE;
+ALTER TABLE student_enrollments ADD COLUMN IF NOT EXISTS end_date DATE;
+
+CREATE INDEX IF NOT EXISTS idx_students_school_status ON students(school_id, status);
+
+CREATE TABLE IF NOT EXISTS student_addresses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL UNIQUE REFERENCES students(id) ON DELETE CASCADE,
+  current_address TEXT NOT NULL,
+  permanent_address TEXT,
+  same_as_current BOOLEAN NOT NULL DEFAULT FALSE,
+  city VARCHAR(80) NOT NULL,
+  state VARCHAR(80) NOT NULL,
+  postal_code VARCHAR(20) NOT NULL,
+  country VARCHAR(80) NOT NULL DEFAULT 'India',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS student_documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  document_type VARCHAR(60) NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  file_url TEXT NOT NULL,
+  mime_type VARCHAR(100),
+  file_size INT,
+  verification_status VARCHAR(25) NOT NULL DEFAULT 'PENDING'
+    CHECK (verification_status IN ('PENDING', 'VERIFIED', 'REJECTED')),
+  uploaded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  uploaded_by_name VARCHAR(150),
+  verified_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  rejection_reason TEXT,
+  uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS student_status_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  from_status VARCHAR(30),
+  to_status VARCHAR(30) NOT NULL,
+  reason TEXT,
+  changed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  changed_by_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS student_profile_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  action VARCHAR(60) NOT NULL,
+  changes JSONB NOT NULL DEFAULT '{}'::jsonb,
+  changed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  changed_by_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS student_import_jobs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  file_name VARCHAR(255) NOT NULL,
+  total_rows INT NOT NULL DEFAULT 0,
+  valid_rows INT NOT NULL DEFAULT 0,
+  imported_rows INT NOT NULL DEFAULT 0,
+  error_rows INT NOT NULL DEFAULT 0,
+  status VARCHAR(30) NOT NULL DEFAULT 'PREVIEWED',
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_by_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS student_import_rows (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  job_id UUID NOT NULL REFERENCES student_import_jobs(id) ON DELETE CASCADE,
+  row_number INT NOT NULL,
+  raw_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  status VARCHAR(25) NOT NULL DEFAULT 'VALID',
+  error_message TEXT
+);
 `;
 
 async function migrate() {

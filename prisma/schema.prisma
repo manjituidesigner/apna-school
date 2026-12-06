@@ -1247,3 +1247,137 @@ model AdmissionStatusHistory {
 
   @@map("admission_status_history")
 }
+
+model Student {
+  id                String                 @id @default(uuid()) @db.Uuid
+  schoolId          String                 @db.Uuid
+  parentId          String?                @db.Uuid
+  admissionNo       String                 @db.VarChar(60)
+  registrationNo    String?                @db.VarChar(60)
+  fullName          String                 @db.VarChar(120)
+  firstName         String?                @db.VarChar(80)
+  middleName        String?                @db.VarChar(80)
+  lastName          String?                @db.VarChar(80)
+  dob               DateTime?              @db.Date
+  gender            String?                @db.VarChar(20)
+  bloodGroup        String?                @db.VarChar(15)
+  nationality       String?                @db.VarChar(60)
+  className         String?                @db.VarChar(40)
+  section           String?                @db.VarChar(20)
+  classId           String?                @db.Uuid
+  sectionId         String?                @db.Uuid
+  academicSessionId String?                @db.Uuid
+  admissionDate     DateTime?              @db.Date
+  previousSchool    String?                @db.VarChar(180)
+  previousClass     String?                @db.VarChar(60)
+  previousSession   String?                @db.VarChar(40)
+  photoUrl          String?
+  status            String                 @default("ACTIVE") @db.VarChar(30)
+  isActive          Boolean                @default(true)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  address           StudentAddress?
+  documents         StudentDocument[]
+  statusHistory     StudentStatusHistory[]
+  profileHistory    StudentProfileHistory[]
+
+  @@unique([schoolId, admissionNo])
+  @@index([schoolId, status])
+  @@map("students")
+}
+
+model StudentAddress {
+  id               String   @id @default(uuid()) @db.Uuid
+  schoolId         String   @db.Uuid
+  studentId        String   @unique @db.Uuid
+  currentAddress   String
+  permanentAddress String?
+  sameAsCurrent    Boolean  @default(false)
+  city             String   @db.VarChar(80)
+  state            String   @db.VarChar(80)
+  postalCode       String   @db.VarChar(20)
+  country          String   @default("India") @db.VarChar(80)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  student          Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_addresses")
+}
+
+model StudentDocument {
+  id                 String   @id @default(uuid()) @db.Uuid
+  schoolId           String   @db.Uuid
+  studentId          String   @db.Uuid
+  documentType       String   @db.VarChar(60)
+  fileName           String   @db.VarChar(255)
+  fileUrl            String
+  mimeType           String?  @db.VarChar(100)
+  fileSize           Int?
+  verificationStatus String   @default("PENDING") @db.VarChar(25)
+  uploadedBy         String?  @db.Uuid
+  uploadedByName     String?  @db.VarChar(150)
+  verifiedBy         String?  @db.Uuid
+  rejectionReason    String?
+  uploadedAt         DateTime @default(now())
+  student            Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_documents")
+}
+
+model StudentStatusHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  studentId     String   @db.Uuid
+  fromStatus    String?  @db.VarChar(30)
+  toStatus      String   @db.VarChar(30)
+  reason        String?
+  changedBy     String?  @db.Uuid
+  changedByName String?  @db.VarChar(150)
+  createdAt     DateTime @default(now())
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_status_history")
+}
+
+model StudentProfileHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  studentId     String   @db.Uuid
+  action        String   @db.VarChar(60)
+  changes       Json     @default("{}")
+  changedBy     String?  @db.Uuid
+  changedByName String?  @db.VarChar(150)
+  createdAt     DateTime @default(now())
+  student       Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_profile_history")
+}
+
+model StudentImportJob {
+  id            String             @id @default(uuid()) @db.Uuid
+  schoolId      String             @db.Uuid
+  fileName      String             @db.VarChar(255)
+  totalRows     Int                @default(0)
+  validRows     Int                @default(0)
+  importedRows  Int                @default(0)
+  errorRows     Int                @default(0)
+  status        String             @default("PREVIEWED") @db.VarChar(30)
+  createdBy     String?            @db.Uuid
+  createdByName String?            @db.VarChar(150)
+  createdAt     DateTime           @default(now())
+  rows          StudentImportRow[]
+
+  @@map("student_import_jobs")
+}
+
+model StudentImportRow {
+  id           String           @id @default(uuid()) @db.Uuid
+  jobId        String           @db.Uuid
+  rowNumber    Int
+  rawData      Json             @default("{}")
+  status       String           @default("VALID") @db.VarChar(25)
+  errorMessage String?
+  job          StudentImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@map("student_import_rows")
+}

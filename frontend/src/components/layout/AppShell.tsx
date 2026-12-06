@@ -195,7 +195,7 @@ export function AppShell({
           key: 'students',
           label: 'Students',
           icon: (c, s) => <GraduationCap size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && hasPermission('students:read'),
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('students:read') || hasPermission('students.view')),
         },
         {
           key: 'parents',

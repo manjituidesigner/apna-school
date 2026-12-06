@@ -34,6 +34,10 @@ async function ensureDatabaseReady() {
       await query(`SELECT 1 FROM admission_campaigns LIMIT 1`);
       await query(`SELECT 1 FROM admission_applications LIMIT 1`);
       await query(`SELECT 1 FROM student_enrollments LIMIT 1`);
+      await query(`SELECT 1 FROM student_addresses LIMIT 1`);
+      await query(`SELECT 1 FROM student_documents LIMIT 1`);
+      await query(`SELECT 1 FROM student_status_history LIMIT 1`);
+      await query(`SELECT 1 FROM student_import_jobs LIMIT 1`);
       const roleCheck = await query(`SELECT COUNT(*)::int AS cnt FROM roles`);
       if (roleCheck.rows[0].cnt === 0) {
         await seed();

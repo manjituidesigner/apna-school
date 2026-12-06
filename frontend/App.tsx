@@ -28,6 +28,7 @@ import { RolesScreen } from './src/screens/RolesScreen';
 import { SchoolProfileScreen } from './src/screens/SchoolProfileScreen';
 import { SchoolSettingsScreen } from './src/screens/SchoolSettingsScreen';
 import { SchoolsScreen } from './src/screens/SchoolsScreen';
+import { StudentsScreen } from './src/screens/StudentsScreen';
 import { SubjectsScreen } from './src/screens/SubjectsScreen';
 import { UsersScreen } from './src/screens/UsersScreen';
 import { SPACING, TYPOGRAPHY } from './src/theme/tokens';
@@ -76,6 +77,7 @@ function MainApp() {
     'theme',
     'setup',
     'admissions',
+    'students',
   ];
   const isComingSoon = !implementedTabs.includes(activeTab);
 
@@ -96,6 +98,7 @@ function MainApp() {
         {activeTab === 'theme' && <SchoolProfileScreen />}
         {activeTab === 'setup' && <SchoolSettingsScreen onNavigate={setActiveTab} />}
         {activeTab === 'admissions' && <AdmissionsScreen />}
+        {activeTab === 'students' && <StudentsScreen />}
         {isComingSoon ? (
           <Card>
             <EmptyState
