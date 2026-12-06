@@ -1581,6 +1581,135 @@ CREATE TABLE IF NOT EXISTS attendance_notification_logs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (school_id, student_id, guardian_id, attendance_date, event_type)
 );
+
+-- ==================== PROMPT 20: HOMEWORK & CLASSWORK MANAGEMENT ====================
+
+CREATE TABLE IF NOT EXISTS academic_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  subject_id UUID REFERENCES subjects(id) ON DELETE SET NULL,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  section_id UUID REFERENCES class_sections(id) ON DELETE SET NULL,
+  teacher_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  title VARCHAR(200) NOT NULL,
+  assignment_type VARCHAR(30) NOT NULL DEFAULT 'HOMEWORK'
+    CHECK (assignment_type IN ('HOMEWORK', 'CLASSWORK', 'PRACTICE_WORK', 'PROJECT_WORK', 'READING_TASK')),
+  description TEXT,
+  instructions TEXT,
+  assigned_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  due_date DATE NOT NULL,
+  scheduled_publish_at TIMESTAMPTZ,
+  priority VARCHAR(20) NOT NULL DEFAULT 'MEDIUM' CHECK (priority IN ('LOW', 'MEDIUM', 'HIGH')),
+  submission_required BOOLEAN NOT NULL DEFAULT TRUE,
+  submission_type VARCHAR(30) NOT NULL DEFAULT 'TEXT_AND_FILE'
+    CHECK (submission_type IN ('TEXT', 'FILE', 'IMAGE', 'TEXT_AND_FILE', 'OFFLINE', 'NONE')),
+  max_marks NUMERIC(6, 2),
+  grading_method VARCHAR(30) NOT NULL DEFAULT 'MARKS' CHECK (grading_method IN ('MARKS', 'GRADE', 'PASS_FAIL', 'FEEDBACK_ONLY')),
+  allow_late_submission BOOLEAN NOT NULL DEFAULT TRUE,
+  allow_resubmission BOOLEAN NOT NULL DEFAULT TRUE,
+  status VARCHAR(25) NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'SCHEDULED', 'PUBLISHED', 'ARCHIVED')),
+  published_at TIMESTAMPTZ,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_assignments_school_status ON academic_assignments(school_id, status, due_date);
+
+CREATE TABLE IF NOT EXISTS assignment_targets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  assignment_id UUID NOT NULL REFERENCES academic_assignments(id) ON DELETE CASCADE,
+  target_type VARCHAR(20) NOT NULL DEFAULT 'CLASS' CHECK (target_type IN ('CLASS', 'SECTION', 'STUDENT')),
+  class_id UUID REFERENCES classes(id) ON DELETE CASCADE,
+  section_id UUID REFERENCES class_sections(id) ON DELETE CASCADE,
+  student_id UUID REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS assignment_attachments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  assignment_id UUID NOT NULL REFERENCES academic_assignments(id) ON DELETE CASCADE,
+  file_name VARCHAR(255) NOT NULL,
+  file_url TEXT NOT NULL,
+  mime_type VARCHAR(100),
+  file_size INT,
+  uploaded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS assignment_submissions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  assignment_id UUID NOT NULL REFERENCES academic_assignments(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  text_answer TEXT,
+  file_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+  version_number INT NOT NULL DEFAULT 1,
+  status VARCHAR(35) NOT NULL DEFAULT 'SUBMITTED'
+    CHECK (status IN ('NOT_STARTED', 'DRAFT', 'SUBMITTED', 'LATE_SUBMITTED', 'UNDER_REVIEW', 'RETURNED_FOR_CORRECTION', 'RESUBMITTED', 'REVIEWED', 'COMPLETED')),
+  submitted_at TIMESTAMPTZ DEFAULT NOW(),
+  marks_awarded NUMERIC(6, 2),
+  grade_awarded VARCHAR(20),
+  feedback TEXT,
+  feedback_released BOOLEAN NOT NULL DEFAULT FALSE,
+  reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (assignment_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS assignment_deadline_extensions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  assignment_id UUID NOT NULL REFERENCES academic_assignments(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  original_due_date DATE NOT NULL,
+  extended_due_date DATE NOT NULL,
+  reason TEXT NOT NULL,
+  approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (assignment_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS assignment_missed_work (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  assignment_id UUID NOT NULL REFERENCES academic_assignments(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  absence_date DATE NOT NULL,
+  status VARCHAR(35) NOT NULL DEFAULT 'MISSED_DUE_TO_ABSENCE'
+    CHECK (status IN ('MISSED_DUE_TO_ABSENCE', 'PENDING_COMPLETION', 'IN_PROGRESS', 'SUBMITTED', 'REVIEWED', 'WAIVED_BY_TEACHER')),
+  waiver_reason TEXT,
+  waived_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (assignment_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS assignment_activity_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  assignment_id UUID NOT NULL REFERENCES academic_assignments(id) ON DELETE CASCADE,
+  action VARCHAR(50) NOT NULL,
+  notes TEXT,
+  actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  actor_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS assignment_notification_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  assignment_id UUID NOT NULL REFERENCES academic_assignments(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  guardian_id UUID NOT NULL REFERENCES guardians(id) ON DELETE CASCADE,
+  event_type VARCHAR(40) NOT NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'QUEUED',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (assignment_id, student_id, guardian_id, event_type)
+);
 `;
 
 async function migrate() {

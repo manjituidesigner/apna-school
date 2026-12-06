@@ -242,9 +242,9 @@ export function AppShell({
         },
         {
           key: 'homework',
-          label: 'Homework',
+          label: 'Homework & Classwork',
           icon: (c, s) => <ClipboardList size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('homework:manage')),
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('homework:manage') || hasPermission('assignments.view')),
         },
         {
           key: 'exams',

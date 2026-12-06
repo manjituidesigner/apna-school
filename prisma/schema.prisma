@@ -1823,3 +1823,153 @@ model AttendanceNotificationLog {
   @@unique([schoolId, studentId, guardianId, attendanceDate, eventType])
   @@map("attendance_notification_logs")
 }
+
+model AcademicAssignment {
+  id                   String                        @id @default(uuid()) @db.Uuid
+  schoolId             String                        @db.Uuid
+  academicSessionId    String?                       @db.Uuid
+  subjectId            String?                       @db.Uuid
+  classId              String                        @db.Uuid
+  sectionId            String?                       @db.Uuid
+  teacherId            String?                       @db.Uuid
+  title                String                        @db.VarChar(200)
+  assignmentType       String                        @default("HOMEWORK") @db.VarChar(30)
+  description          String?
+  instructions         String?
+  assignedDate         DateTime                      @default(now()) @db.Date
+  dueDate              DateTime                      @db.Date
+  scheduledPublishAt   DateTime?
+  priority             String                        @default("MEDIUM") @db.VarChar(20)
+  submissionRequired   Boolean                       @default(true)
+  submissionType       String                        @default("TEXT_AND_FILE") @db.VarChar(30)
+  maxMarks             Decimal?                      @db.Decimal(6, 2)
+  gradingMethod        String                        @default("MARKS") @db.VarChar(30)
+  allowLateSubmission  Boolean                       @default(true)
+  allowResubmission    Boolean                       @default(true)
+  status               String                        @default("DRAFT") @db.VarChar(25)
+  publishedAt          DateTime?
+  createdBy            String?                       @db.Uuid
+  createdAt            DateTime                      @default(now())
+  updatedAt            DateTime                      @updatedAt
+  targets              AssignmentTarget[]
+  attachments          AssignmentAttachment[]
+  submissions          AssignmentSubmission[]
+  extensions           AssignmentDeadlineExtension[]
+  missedWorks          AssignmentMissedWork[]
+  activities           AssignmentActivityHistory[]
+
+  @@index([schoolId, status, dueDate])
+  @@map("academic_assignments")
+}
+
+model AssignmentTarget {
+  id           String             @id @default(uuid()) @db.Uuid
+  schoolId     String             @db.Uuid
+  assignmentId String             @db.Uuid
+  targetType   String             @default("CLASS") @db.VarChar(20)
+  classId      String?            @db.Uuid
+  sectionId    String?            @db.Uuid
+  studentId    String?            @db.Uuid
+  assignment   AcademicAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@map("assignment_targets")
+}
+
+model AssignmentAttachment {
+  id           String             @id @default(uuid()) @db.Uuid
+  schoolId     String             @db.Uuid
+  assignmentId String             @db.Uuid
+  fileName     String             @db.VarChar(255)
+  fileUrl      String
+  mimeType     String?            @db.VarChar(100)
+  fileSize     Int?
+  uploadedBy   String?            @db.Uuid
+  createdAt    DateTime           @default(now())
+  assignment   AcademicAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@map("assignment_attachments")
+}
+
+model AssignmentSubmission {
+  id               String             @id @default(uuid()) @db.Uuid
+  schoolId         String             @db.Uuid
+  assignmentId     String             @db.Uuid
+  studentId        String             @db.Uuid
+  textAnswer       String?
+  fileUrls         Json               @default("[]")
+  versionNumber    Int                @default(1)
+  status           String             @default("SUBMITTED") @db.VarChar(35)
+  submittedAt      DateTime?          @default(now())
+  marksAwarded     Decimal?           @db.Decimal(6, 2)
+  gradeAwarded     String?            @db.VarChar(20)
+  feedback         String?
+  feedbackReleased Boolean            @default(false)
+  reviewedBy       String?            @db.Uuid
+  reviewedAt       DateTime?
+  updatedAt        DateTime           @updatedAt
+  assignment       AcademicAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId])
+  @@map("assignment_submissions")
+}
+
+model AssignmentDeadlineExtension {
+  id              String             @id @default(uuid()) @db.Uuid
+  schoolId        String             @db.Uuid
+  assignmentId    String             @db.Uuid
+  studentId       String             @db.Uuid
+  originalDueDate DateTime           @db.Date
+  extendedDueDate DateTime           @db.Date
+  reason          String
+  approvedBy      String?            @db.Uuid
+  createdAt       DateTime           @default(now())
+  assignment      AcademicAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId])
+  @@map("assignment_deadline_extensions")
+}
+
+model AssignmentMissedWork {
+  id           String             @id @default(uuid()) @db.Uuid
+  schoolId     String             @db.Uuid
+  assignmentId String             @db.Uuid
+  studentId    String             @db.Uuid
+  absenceDate  DateTime           @db.Date
+  status       String             @default("MISSED_DUE_TO_ABSENCE") @db.VarChar(35)
+  waiverReason String?
+  waivedBy     String?            @db.Uuid
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  assignment   AcademicAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId])
+  @@map("assignment_missed_work")
+}
+
+model AssignmentActivityHistory {
+  id           String             @id @default(uuid()) @db.Uuid
+  schoolId     String             @db.Uuid
+  assignmentId String             @db.Uuid
+  action       String             @db.VarChar(50)
+  notes        String?
+  actorId      String?            @db.Uuid
+  actorName    String?            @db.VarChar(150)
+  createdAt    DateTime           @default(now())
+  assignment   AcademicAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@map("assignment_activity_history")
+}
+
+model AssignmentNotificationLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  schoolId     String   @db.Uuid
+  assignmentId String   @db.Uuid
+  studentId    String   @db.Uuid
+  guardianId   String   @db.Uuid
+  eventType    String   @db.VarChar(40)
+  status       String   @default("QUEUED") @db.VarChar(25)
+  createdAt    DateTime @default(now())
+
+  @@unique([assignmentId, studentId, guardianId, eventType])
+  @@map("assignment_notification_logs")
+}
