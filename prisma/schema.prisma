@@ -1566,3 +1566,142 @@ model EmployeeWorkspacePreference {
 
   @@map("employee_workspace_preferences")
 }
+
+model SchoolRoom {
+  id              String   @id @default(uuid()) @db.Uuid
+  schoolId        String   @db.Uuid
+  roomName        String   @db.VarChar(120)
+  roomNumber      String   @db.VarChar(40)
+  building        String?  @db.VarChar(80)
+  floor           String?  @db.VarChar(40)
+  roomType        String   @default("REGULAR_CLASSROOM") @db.VarChar(40)
+  seatingCapacity Int      @default(40)
+  facilities      Json     @default("[]")
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([schoolId, roomNumber])
+  @@map("school_rooms")
+}
+
+model TimetablePeriod {
+  id             String   @id @default(uuid()) @db.Uuid
+  schoolId       String   @db.Uuid
+  periodNumber   Int
+  name           String   @db.VarChar(100)
+  startTime      String   @db.VarChar(10)
+  endTime        String   @db.VarChar(10)
+  durationMins   Int      @default(40)
+  periodType     String   @default("TEACHING") @db.VarChar(30)
+  applicableDays Json     @default("[1,2,3,4,5,6]")
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("timetable_periods")
+}
+
+model TimetableTemplate {
+  id              String   @id @default(uuid()) @db.Uuid
+  schoolId        String   @db.Uuid
+  name            String   @db.VarChar(150)
+  description     String?
+  workingDays     Json     @default("[1,2,3,4,5,6]")
+  periodStructure Json     @default("[]")
+  status          String   @default("ACTIVE") @db.VarChar(25)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("timetable_templates")
+}
+
+model TeacherAvailability {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  teacherId         String   @db.Uuid
+  maxDailyPeriods   Int      @default(6)
+  maxWeeklyPeriods  Int      @default(30)
+  unavailableDays   Json     @default("[]")
+  unavailableSlots  Json     @default("[]")
+  preferredPeriods  Json     @default("[]")
+  updatedAt         DateTime @updatedAt
+
+  @@unique([schoolId, teacherId])
+  @@map("teacher_availability")
+}
+
+model Timetable {
+  id                String                @id @default(uuid()) @db.Uuid
+  schoolId          String                @db.Uuid
+  academicSessionId String                @db.Uuid
+  name              String                @db.VarChar(180)
+  versionNumber     Int                   @default(1)
+  effectiveFrom     DateTime?             @db.Date
+  effectiveTo       DateTime?             @db.Date
+  status            String                @default("DRAFT") @db.VarChar(30)
+  createdBy         String?               @db.Uuid
+  approvedBy        String?               @db.Uuid
+  publishedBy       String?               @db.Uuid
+  publishedAt       DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  entries           TimetableEntry[]
+  conflicts         TimetableConflict[]
+  generationJobs    TimetableGenerationJob[]
+
+  @@index([schoolId, status])
+  @@map("timetables")
+}
+
+model TimetableEntry {
+  id          String    @id @default(uuid()) @db.Uuid
+  schoolId    String    @db.Uuid
+  timetableId String    @db.Uuid
+  classId     String    @db.Uuid
+  sectionId   String?   @db.Uuid
+  dayOfWeek   Int
+  periodId    String    @db.Uuid
+  subjectId   String    @db.Uuid
+  teacherId   String    @db.Uuid
+  roomId      String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  timetable   Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+
+  @@map("timetable_entries")
+}
+
+model TimetableConflict {
+  id                  String    @id @default(uuid()) @db.Uuid
+  schoolId            String    @db.Uuid
+  timetableId         String    @db.Uuid
+  conflictType        String    @db.VarChar(50)
+  severity            String    @default("CRITICAL") @db.VarChar(20)
+  description         String
+  dayOfWeek           Int?
+  periodId            String?   @db.Uuid
+  classId             String?   @db.Uuid
+  teacherId           String?   @db.Uuid
+  roomId              String?   @db.Uuid
+  suggestedResolution String?
+  createdAt           DateTime  @default(now())
+  timetable           Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+
+  @@map("timetable_conflicts")
+}
+
+model TimetableGenerationJob {
+  id               String    @id @default(uuid()) @db.Uuid
+  schoolId         String    @db.Uuid
+  timetableId      String    @db.Uuid
+  status           String    @default("COMPLETED") @db.VarChar(30)
+  scheduledCount   Int       @default(0)
+  unscheduledCount Int       @default(0)
+  summary          Json      @default("{}")
+  createdBy        String?   @db.Uuid
+  createdAt        DateTime  @default(now())
+  timetable        Timetable @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+
+  @@map("timetable_generation_jobs")
+}

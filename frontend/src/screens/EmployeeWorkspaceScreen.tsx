@@ -530,6 +530,25 @@ export function EmployeeWorkspaceScreen() {
           <Text style={{ fontSize: 13, color: theme.textMuted }}>
             {timetableQuery.data?.integrationNote || 'Displaying school bell timings.'}
           </Text>
+          {(timetableQuery.data?.periods || []).length > 0 && (
+            <View style={{ gap: 8 }}>
+              {timetableQuery.data!.periods.map((p: any) => (
+                <View key={p.id} style={[styles.listRow, { borderColor: theme.border }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 13, fontFamily: FONT_FAMILY.semiBold, color: theme.text }}>
+                      {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][p.day_of_week]} •{' '}
+                      {p.period_name} ({p.start_time} - {p.end_time})
+                    </Text>
+                    <Text style={{ fontSize: 12, color: theme.textMuted }}>
+                      {p.class_name} {p.section_name || ''} • {p.subject_name}{' '}
+                      {p.room_number ? `• Room ${p.room_number}` : ''}
+                    </Text>
+                  </View>
+                  <Badge label={`v${p.version_number || 1}`} tone="success" />
+                </View>
+              ))}
+            </View>
+          )}
           {(timetableQuery.data?.schoolTimings || []).map((t: any) => (
             <View key={t.id} style={[styles.listRow, { borderColor: theme.border }]}>
               <Text style={{ fontSize: 13, fontFamily: FONT_FAMILY.semiBold, color: theme.text }}>

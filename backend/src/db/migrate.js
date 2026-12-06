@@ -1343,6 +1343,131 @@ CREATE TABLE IF NOT EXISTS employee_workspace_preferences (
   compact_sidebar BOOLEAN NOT NULL DEFAULT FALSE,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ==================== PROMPT 18: COMPLETE SCHOOL TIMETABLE MANAGEMENT ====================
+
+CREATE TABLE IF NOT EXISTS school_rooms (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  room_name VARCHAR(120) NOT NULL,
+  room_number VARCHAR(40) NOT NULL,
+  building VARCHAR(80),
+  floor VARCHAR(40),
+  room_type VARCHAR(40) NOT NULL DEFAULT 'REGULAR_CLASSROOM',
+  seating_capacity INT NOT NULL DEFAULT 40,
+  facilities JSONB NOT NULL DEFAULT '[]'::jsonb,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, room_number)
+);
+
+CREATE TABLE IF NOT EXISTS timetable_periods (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  period_number INT NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  start_time VARCHAR(10) NOT NULL,
+  end_time VARCHAR(10) NOT NULL,
+  duration_mins INT NOT NULL DEFAULT 40,
+  period_type VARCHAR(30) NOT NULL DEFAULT 'TEACHING'
+    CHECK (period_type IN ('ASSEMBLY', 'TEACHING', 'SHORT_BREAK', 'LUNCH_BREAK', 'ACTIVITY', 'SPORTS', 'LIBRARY', 'EXAM', 'CUSTOM')),
+  applicable_days JSONB NOT NULL DEFAULT '[1,2,3,4,5,6]'::jsonb,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS timetable_templates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(150) NOT NULL,
+  description TEXT,
+  working_days JSONB NOT NULL DEFAULT '[1,2,3,4,5,6]'::jsonb,
+  period_structure JSONB NOT NULL DEFAULT '[]'::jsonb,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'ARCHIVED')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS teacher_availability (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  teacher_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  max_daily_periods INT NOT NULL DEFAULT 6,
+  max_weekly_periods INT NOT NULL DEFAULT 30,
+  unavailable_days JSONB NOT NULL DEFAULT '[]'::jsonb,
+  unavailable_slots JSONB NOT NULL DEFAULT '[]'::jsonb,
+  preferred_periods JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, teacher_id)
+);
+
+CREATE TABLE IF NOT EXISTS timetables (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID NOT NULL REFERENCES academic_sessions(id) ON DELETE RESTRICT,
+  name VARCHAR(180) NOT NULL,
+  version_number INT NOT NULL DEFAULT 1,
+  effective_from DATE,
+  effective_to DATE,
+  status VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
+    CHECK (status IN ('DRAFT', 'GENERATING', 'GENERATED', 'UNDER_REVIEW', 'CONFLICT_DETECTED', 'APPROVED', 'PUBLISHED', 'SUPERSEDED', 'ARCHIVED')),
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  published_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  published_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_timetables_school_status ON timetables(school_id, status);
+
+CREATE TABLE IF NOT EXISTS timetable_entries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  timetable_id UUID NOT NULL REFERENCES timetables(id) ON DELETE CASCADE,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  section_id UUID REFERENCES class_sections(id) ON DELETE CASCADE,
+  day_of_week INT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
+  period_id UUID NOT NULL REFERENCES timetable_periods(id) ON DELETE CASCADE,
+  subject_id UUID NOT NULL REFERENCES subjects(id) ON DELETE RESTRICT,
+  teacher_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  room_id UUID REFERENCES school_rooms(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tt_entry_class_slot
+  ON timetable_entries(timetable_id, class_id, COALESCE(section_id, '00000000-0000-0000-0000-000000000000'::uuid), day_of_week, period_id);
+
+CREATE TABLE IF NOT EXISTS timetable_conflicts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  timetable_id UUID NOT NULL REFERENCES timetables(id) ON DELETE CASCADE,
+  conflict_type VARCHAR(50) NOT NULL,
+  severity VARCHAR(20) NOT NULL DEFAULT 'CRITICAL' CHECK (severity IN ('CRITICAL', 'WARNING')),
+  description TEXT NOT NULL,
+  day_of_week INT,
+  period_id UUID,
+  class_id UUID,
+  teacher_id UUID,
+  room_id UUID,
+  suggested_resolution TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS timetable_generation_jobs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  timetable_id UUID NOT NULL REFERENCES timetables(id) ON DELETE CASCADE,
+  status VARCHAR(30) NOT NULL DEFAULT 'COMPLETED',
+  scheduled_count INT NOT NULL DEFAULT 0,
+  unscheduled_count INT NOT NULL DEFAULT 0,
+  summary JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 async function migrate() {

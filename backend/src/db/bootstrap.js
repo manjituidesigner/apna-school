@@ -42,6 +42,9 @@ async function ensureDatabaseReady() {
       await query(`SELECT 1 FROM authorized_pickups LIMIT 1`);
       await query(`SELECT 1 FROM employee_tasks LIMIT 1`);
       await query(`SELECT 1 FROM employee_workspace_preferences LIMIT 1`);
+      await query(`SELECT 1 FROM timetable_periods LIMIT 1`);
+      await query(`SELECT 1 FROM timetables LIMIT 1`);
+      await query(`SELECT 1 FROM timetable_entries LIMIT 1`);
       const roleCheck = await query(`SELECT COUNT(*)::int AS cnt FROM roles`);
       if (roleCheck.rows[0].cnt === 0) {
         await seed();

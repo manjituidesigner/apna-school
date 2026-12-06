@@ -32,6 +32,7 @@ import { SchoolSettingsScreen } from './src/screens/SchoolSettingsScreen';
 import { SchoolsScreen } from './src/screens/SchoolsScreen';
 import { StudentsScreen } from './src/screens/StudentsScreen';
 import { SubjectsScreen } from './src/screens/SubjectsScreen';
+import { TimetableScreen } from './src/screens/TimetableScreen';
 import { UsersScreen } from './src/screens/UsersScreen';
 import { SPACING, TYPOGRAPHY } from './src/theme/tokens';
 
@@ -82,6 +83,7 @@ function MainApp() {
     'admissions',
     'students',
     'parents',
+    'timetable',
   ];
   const isComingSoon = !implementedTabs.includes(activeTab);
 
@@ -105,6 +107,7 @@ function MainApp() {
         {activeTab === 'admissions' && <AdmissionsScreen />}
         {activeTab === 'students' && <StudentsScreen />}
         {activeTab === 'parents' && <GuardiansScreen />}
+        {activeTab === 'timetable' && <TimetableScreen />}
         {isComingSoon ? (
           <Card>
             <EmptyState

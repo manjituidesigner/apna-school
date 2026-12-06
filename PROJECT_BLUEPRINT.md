@@ -214,3 +214,11 @@ Every school has:
   3. Built `backend/src/routes/employeeWorkspace.routes.js` (`/api/v1/employee/*` role-adaptive dashboard, dynamic navigation, self-service profile & documents, assignment-scoped classes/subjects/students, timetable integration contract, tasks, department view, announcements with read tracking, workspace preferences) and `backend/src/routes/employeeTasks.routes.js` (`/api/v1/school/employee-tasks/*`).
   4. Built `EmployeeWorkspaceScreen.tsx` and wired `workspace` (`My Workspace`) into `AppShell.tsx` & `App.tsx`.
 - **Current Phase:** **Phase 4 — Teacher & Staff Portal / Employee Workspace** Complete & Synced. Ready for **NEXT**.
+
+### Entry 23 — Prompt 18: Complete School Timetable Management System (2026-12-06)
+- **Conclusion:**
+  1. Added `school_rooms`, `timetable_periods`, `timetable_templates`, `teacher_availability`, `timetables`, `timetable_entries`, `timetable_conflicts`, and `timetable_generation_jobs` in `migrate.js`, `bootstrap.js`, and `prisma/schema.prisma`.
+  2. Added 20 granular `timetable.*` RBAC permissions in `backend/src/constants/permissions.js`.
+  3. Built `backend/src/utils/timetableEngine.js` (period overlap check, centralized conflict detection engine, deterministic bounded constraint-based generator), `backend/src/routes/timetable.routes.js` (`/api/v1/school/timetable/*`), and updated `employeeWorkspace.routes.js` (`/employee/timetable` & `/employee/timetable/today`) to serve published teacher schedules.
+  4. Built `TimetableScreen.tsx` and wired `timetable` into `AppShell.tsx` & `App.tsx`.
+- **Current Phase:** **Phase 4 — Complete School Timetable Management** Complete & Synced. Ready for **NEXT**.

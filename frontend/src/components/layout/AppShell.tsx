@@ -238,7 +238,7 @@ export function AppShell({
           key: 'timetable',
           label: 'Timetable',
           icon: (c, s) => <Calendar size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('students:read')),
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('students:read') || hasPermission('timetable.view')),
         },
         {
           key: 'homework',

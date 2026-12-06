@@ -313,16 +313,59 @@ router.get('/students', async (req, res) => {
 
 router.get('/timetable', async (req, res) => {
   await ensureDatabaseReady();
-  const timingsRes = await query(
-    `SELECT * FROM school_timings WHERE school_id = $1 ORDER BY timing_type ASC`,
-    [req.user.school_id]
-  );
+  const schoolId = req.user.school_id;
+  const [timingsRes, entriesRes] = await Promise.all([
+    query(`SELECT * FROM school_timings WHERE school_id = $1 ORDER BY timing_type ASC`, [schoolId]),
+    query(
+      `SELECT e.*, p.name AS period_name, p.period_number, p.start_time, p.end_time,
+              c.name AS class_name, cs.name AS section_name,
+              sub.name AS subject_name, sub.code AS subject_code,
+              r.room_name, r.room_number, t.name AS timetable_name, t.version_number
+       FROM timetable_entries e
+       JOIN timetables t ON t.id = e.timetable_id AND t.status = 'PUBLISHED'
+       JOIN timetable_periods p ON p.id = e.period_id
+       JOIN classes c ON c.id = e.class_id
+       LEFT JOIN class_sections cs ON cs.id = e.section_id
+       JOIN subjects sub ON sub.id = e.subject_id
+       LEFT JOIN school_rooms r ON r.id = e.room_id
+       WHERE e.school_id = $1 AND e.teacher_id = $2
+       ORDER BY e.day_of_week ASC, p.period_number ASC`,
+      [schoolId, req.user.id]
+    ),
+  ]);
+
+  const todayDow = new Date().getDay();
+  const todayPeriods = entriesRes.rows.filter((r) => r.day_of_week === todayDow);
+
   return res.json({
-    timetableConfigured: false,
-    integrationNote: 'Full Timetable module is pending; displaying school bell timings.',
+    timetableConfigured: entriesRes.rows.length > 0,
+    integrationNote:
+      entriesRes.rows.length > 0
+        ? 'Showing your currently published school timetable.'
+        : 'No published timetable entries assigned to you yet.',
     schoolTimings: timingsRes.rows,
-    periods: [],
+    periods: entriesRes.rows,
+    todayPeriods,
   });
+});
+
+router.get('/timetable/today', async (req, res) => {
+  await ensureDatabaseReady();
+  const todayDow = new Date().getDay();
+  const { rows } = await query(
+    `SELECT e.*, p.name AS period_name, p.period_number, p.start_time, p.end_time,
+            c.name AS class_name, sub.name AS subject_name, r.room_name
+     FROM timetable_entries e
+     JOIN timetables t ON t.id = e.timetable_id AND t.status = 'PUBLISHED'
+     JOIN timetable_periods p ON p.id = e.period_id
+     JOIN classes c ON c.id = e.class_id
+     JOIN subjects sub ON sub.id = e.subject_id
+     LEFT JOIN school_rooms r ON r.id = e.room_id
+     WHERE e.school_id = $1 AND e.teacher_id = $2 AND e.day_of_week = $3
+     ORDER BY p.period_number ASC`,
+    [req.user.school_id, req.user.id, todayDow]
+  );
+  return res.json({ periods: rows });
 });
 
 // ==================== TASKS ====================
