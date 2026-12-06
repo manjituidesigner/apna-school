@@ -1468,6 +1468,119 @@ CREATE TABLE IF NOT EXISTS timetable_generation_jobs (
   created_by UUID REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ==================== PROMPT 19: STUDENT ATTENDANCE MANAGEMENT ====================
+
+CREATE TABLE IF NOT EXISTS attendance_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  section_id UUID REFERENCES class_sections(id) ON DELETE CASCADE,
+  attendance_date DATE NOT NULL,
+  mode VARCHAR(20) NOT NULL DEFAULT 'DAILY' CHECK (mode IN ('DAILY', 'PERIOD')),
+  period_id UUID REFERENCES timetable_periods(id) ON DELETE SET NULL,
+  subject_id UUID REFERENCES subjects(id) ON DELETE SET NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'SUBMITTED' CHECK (status IN ('OPEN', 'SUBMITTED', 'LOCKED')),
+  is_locked BOOLEAN NOT NULL DEFAULT FALSE,
+  locked_at TIMESTAMPTZ,
+  locked_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  unlock_reason TEXT,
+  submitted_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  submitted_at TIMESTAMPTZ DEFAULT NOW(),
+  idempotency_key VARCHAR(120),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_att_session_unique
+  ON attendance_sessions(
+    school_id,
+    class_id,
+    COALESCE(section_id, '00000000-0000-0000-0000-000000000000'::uuid),
+    attendance_date,
+    mode,
+    COALESCE(period_id, '00000000-0000-0000-0000-000000000000'::uuid)
+  );
+
+CREATE TABLE IF NOT EXISTS student_attendance (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  session_id UUID NOT NULL REFERENCES attendance_sessions(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  class_id UUID NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  section_id UUID REFERENCES class_sections(id) ON DELETE SET NULL,
+  attendance_date DATE NOT NULL,
+  status VARCHAR(25) NOT NULL CHECK (status IN ('PRESENT', 'ABSENT', 'LATE', 'HALF_DAY', 'ON_LEAVE', 'EXCUSED', 'HOLIDAY')),
+  arrival_time VARCHAR(15),
+  late_minutes INT DEFAULT 0,
+  remarks TEXT,
+  marked_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  marked_by_name VARCHAR(150),
+  marked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (session_id, student_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_stu_att_lookup ON student_attendance(school_id, attendance_date, class_id, student_id);
+
+CREATE TABLE IF NOT EXISTS student_leave_requests (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  leave_type VARCHAR(40) NOT NULL DEFAULT 'SICK',
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  reason TEXT NOT NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')),
+  decision_reason TEXT,
+  decided_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  decided_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS attendance_corrections (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  attendance_id UUID NOT NULL REFERENCES student_attendance(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  attendance_date DATE NOT NULL,
+  original_status VARCHAR(25) NOT NULL,
+  requested_status VARCHAR(25) NOT NULL,
+  reason TEXT NOT NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')),
+  requested_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  requested_by_name VARCHAR(150),
+  decision_reason TEXT,
+  decided_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  decided_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS attendance_lock_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  session_id UUID NOT NULL REFERENCES attendance_sessions(id) ON DELETE CASCADE,
+  action VARCHAR(25) NOT NULL CHECK (action IN ('LOCKED', 'UNLOCKED')),
+  reason TEXT,
+  actor_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  actor_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS attendance_notification_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  guardian_id UUID NOT NULL REFERENCES guardians(id) ON DELETE CASCADE,
+  attendance_date DATE NOT NULL,
+  event_type VARCHAR(40) NOT NULL,
+  channel VARCHAR(20) NOT NULL DEFAULT 'SMS',
+  destination VARCHAR(150),
+  status VARCHAR(25) NOT NULL DEFAULT 'QUEUED',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, student_id, guardian_id, attendance_date, event_type)
+);
 `;
 
 async function migrate() {

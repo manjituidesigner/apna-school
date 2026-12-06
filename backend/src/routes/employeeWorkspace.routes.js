@@ -533,4 +533,29 @@ router.patch('/preferences', async (req, res) => {
   return res.json({ preferences: rows[0] });
 });
 
+// ==================== ATTENDANCE INTEGRATION ====================
+
+router.get('/attendance/today', async (req, res) => {
+  await ensureDatabaseReady();
+  const ctx = await resolveEmployeeContext(req.user.school_id, req.user.id);
+  const dateStr = new Date().toISOString().slice(0, 10);
+  if (ctx.assignedClassIds.length === 0) {
+    return res.json({ date: dateStr, classes: [] });
+  }
+  const { rows } = await query(
+    `SELECT c.id AS class_id, c.name AS class_name,
+            ses.id AS session_id, ses.status AS attendance_status,
+            (SELECT COUNT(*)::int FROM student_attendance sa
+             WHERE sa.session_id = ses.id AND sa.status IN ('PRESENT','LATE')) AS present_count,
+            (SELECT COUNT(*)::int FROM student_attendance sa
+             WHERE sa.session_id = ses.id AND sa.status = 'ABSENT') AS absent_count
+     FROM classes c
+     LEFT JOIN attendance_sessions ses
+       ON ses.school_id = $1 AND ses.class_id = c.id AND ses.attendance_date = $3::date AND ses.mode = 'DAILY'
+     WHERE c.school_id = $1 AND c.id = ANY($2::uuid[])`,
+    [req.user.school_id, ctx.assignedClassIds, dateStr]
+  );
+  return res.json({ date: dateStr, classes: rows });
+});
+
 module.exports = router;

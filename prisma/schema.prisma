@@ -1705,3 +1705,121 @@ model TimetableGenerationJob {
 
   @@map("timetable_generation_jobs")
 }
+
+model AttendanceSession {
+  id                String                  @id @default(uuid()) @db.Uuid
+  schoolId          String                  @db.Uuid
+  academicSessionId String?                 @db.Uuid
+  classId           String                  @db.Uuid
+  sectionId         String?                 @db.Uuid
+  attendanceDate    DateTime                @db.Date
+  mode              String                  @default("DAILY") @db.VarChar(20)
+  periodId          String?                 @db.Uuid
+  subjectId         String?                 @db.Uuid
+  status            String                  @default("SUBMITTED") @db.VarChar(25)
+  isLocked          Boolean                 @default(false)
+  lockedAt          DateTime?
+  lockedBy          String?                 @db.Uuid
+  unlockReason      String?
+  submittedBy       String?                 @db.Uuid
+  submittedAt       DateTime?               @default(now())
+  idempotencyKey    String?                 @db.VarChar(120)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  records           StudentAttendance[]
+  lockHistory       AttendanceLockHistory[]
+
+  @@map("attendance_sessions")
+}
+
+model StudentAttendance {
+  id                String                 @id @default(uuid()) @db.Uuid
+  schoolId          String                 @db.Uuid
+  sessionId         String                 @db.Uuid
+  studentId         String                 @db.Uuid
+  academicSessionId String?                @db.Uuid
+  classId           String                 @db.Uuid
+  sectionId         String?                @db.Uuid
+  attendanceDate    DateTime               @db.Date
+  status            String                 @db.VarChar(25)
+  arrivalTime       String?                @db.VarChar(15)
+  lateMinutes       Int?                   @default(0)
+  remarks           String?
+  markedBy          String?                @db.Uuid
+  markedByName      String?                @db.VarChar(150)
+  markedAt          DateTime               @default(now())
+  session           AttendanceSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  corrections       AttendanceCorrection[]
+
+  @@unique([sessionId, studentId])
+  @@index([schoolId, attendanceDate, classId, studentId])
+  @@map("student_attendance")
+}
+
+model StudentLeaveRequest {
+  id             String    @id @default(uuid()) @db.Uuid
+  schoolId       String    @db.Uuid
+  studentId      String    @db.Uuid
+  leaveType      String    @default("SICK") @db.VarChar(40)
+  startDate      DateTime  @db.Date
+  endDate        DateTime  @db.Date
+  reason         String
+  status         String    @default("PENDING") @db.VarChar(25)
+  decisionReason String?
+  decidedBy      String?   @db.Uuid
+  decidedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@map("student_leave_requests")
+}
+
+model AttendanceCorrection {
+  id              String            @id @default(uuid()) @db.Uuid
+  schoolId        String            @db.Uuid
+  attendanceId    String            @db.Uuid
+  studentId       String            @db.Uuid
+  attendanceDate  DateTime          @db.Date
+  originalStatus  String            @db.VarChar(25)
+  requestedStatus String            @db.VarChar(25)
+  reason          String
+  status          String            @default("PENDING") @db.VarChar(25)
+  requestedBy     String?           @db.Uuid
+  requestedByName String?           @db.VarChar(150)
+  decisionReason  String?
+  decidedBy       String?           @db.Uuid
+  decidedAt       DateTime?
+  createdAt       DateTime          @default(now())
+  attendance      StudentAttendance @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+
+  @@map("attendance_corrections")
+}
+
+model AttendanceLockHistory {
+  id        String            @id @default(uuid()) @db.Uuid
+  schoolId  String            @db.Uuid
+  sessionId String            @db.Uuid
+  action    String            @db.VarChar(25)
+  reason    String?
+  actorId   String?           @db.Uuid
+  actorName String?           @db.VarChar(150)
+  createdAt DateTime          @default(now())
+  session   AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("attendance_lock_history")
+}
+
+model AttendanceNotificationLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  schoolId       String   @db.Uuid
+  studentId      String   @db.Uuid
+  guardianId     String   @db.Uuid
+  attendanceDate DateTime @db.Date
+  eventType      String   @db.VarChar(40)
+  channel        String   @default("SMS") @db.VarChar(20)
+  destination    String?  @db.VarChar(150)
+  status         String   @default("QUEUED") @db.VarChar(25)
+  createdAt      DateTime @default(now())
+
+  @@unique([schoolId, studentId, guardianId, attendanceDate, eventType])
+  @@map("attendance_notification_logs")
+}

@@ -36,7 +36,7 @@ import { apiRequest } from '../services/api';
 import { FONT_FAMILY, RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 
 type MainTab = 'directory' | 'distribution' | 'import';
-type ProfileTab = 'overview' | 'edit' | 'guardians' | 'documents' | 'enrollments' | 'audit';
+type ProfileTab = 'overview' | 'attendance' | 'edit' | 'guardians' | 'documents' | 'enrollments' | 'audit';
 
 interface StudentItem {
   id: string;
@@ -204,6 +204,12 @@ export function StudentsScreen() {
     queryKey: ['student-profile', selectedId],
     enabled: Boolean(selectedId),
     queryFn: () => apiRequest<any>(`/school/students/${selectedId}`),
+  });
+
+  const studentAttQuery = useQuery({
+    queryKey: ['student-profile-attendance', selectedId],
+    enabled: Boolean(selectedId) && profileTab === 'attendance',
+    queryFn: () => apiRequest<any>(`/school/attendance/register/student/${selectedId}`),
   });
 
   const refreshAll = () => {
@@ -891,7 +897,7 @@ export function StudentsScreen() {
         ) : (
           <View style={{ gap: 12 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {(['overview', 'edit', 'guardians', 'documents', 'enrollments', 'audit'] as ProfileTab[]).map(
+              {(['overview', 'attendance', 'edit', 'guardians', 'documents', 'enrollments', 'audit'] as ProfileTab[]).map(
                 (pt) => (
                   <Pressable
                     key={pt}
@@ -939,6 +945,34 @@ export function StudentsScreen() {
                   Guardians Linked: {(prof.guardians || []).length} • Documents:{' '}
                   {(prof.documents || []).length}
                 </Text>
+              </View>
+            )}
+
+            {profileTab === 'attendance' && (
+              <View style={{ gap: 10 }}>
+                {studentAttQuery.isLoading ? (
+                  <Skeleton height={120} />
+                ) : (
+                  <>
+                    <Text style={{ fontSize: 14, fontFamily: FONT_FAMILY.bold, color: theme.text }}>
+                      Attendance: {studentAttQuery.data?.summary?.percentage ?? 0}%
+                    </Text>
+                    <Text style={{ fontSize: 12, color: theme.textMuted }}>
+                      Present: {studentAttQuery.data?.summary?.present ?? 0} • Late:{' '}
+                      {studentAttQuery.data?.summary?.late ?? 0} • Absent:{' '}
+                      {studentAttQuery.data?.summary?.absent ?? 0} • Leave:{' '}
+                      {studentAttQuery.data?.summary?.onLeave ?? 0}
+                    </Text>
+                    {(studentAttQuery.data?.records || []).slice(0, 15).map((r: any) => (
+                      <View key={r.id} style={[styles.listRow, { borderColor: theme.border }]}>
+                        <Text style={{ fontSize: 12, color: theme.text }}>
+                          {String(r.attendance_date).slice(0, 10)}
+                        </Text>
+                        <Badge label={r.status} tone={statusTone(r.status)} />
+                      </View>
+                    ))}
+                  </>
+                )}
               </View>
             )}
 

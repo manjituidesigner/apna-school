@@ -17,6 +17,7 @@ import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AcademicSessionsScreen } from './src/screens/AcademicSessionsScreen';
 import { AdmissionsScreen } from './src/screens/AdmissionsScreen';
+import { AttendanceScreen } from './src/screens/AttendanceScreen';
 import { CalendarScreen } from './src/screens/CalendarScreen';
 import { ClassesSectionsScreen } from './src/screens/ClassesSectionsScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
@@ -84,6 +85,7 @@ function MainApp() {
     'students',
     'parents',
     'timetable',
+    'attendance',
   ];
   const isComingSoon = !implementedTabs.includes(activeTab);
 
@@ -108,6 +110,7 @@ function MainApp() {
         {activeTab === 'students' && <StudentsScreen />}
         {activeTab === 'parents' && <GuardiansScreen />}
         {activeTab === 'timetable' && <TimetableScreen />}
+        {activeTab === 'attendance' && <AttendanceScreen />}
         {isComingSoon ? (
           <Card>
             <EmptyState

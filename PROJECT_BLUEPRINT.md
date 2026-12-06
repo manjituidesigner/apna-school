@@ -222,3 +222,11 @@ Every school has:
   3. Built `backend/src/utils/timetableEngine.js` (period overlap check, centralized conflict detection engine, deterministic bounded constraint-based generator), `backend/src/routes/timetable.routes.js` (`/api/v1/school/timetable/*`), and updated `employeeWorkspace.routes.js` (`/employee/timetable` & `/employee/timetable/today`) to serve published teacher schedules.
   4. Built `TimetableScreen.tsx` and wired `timetable` into `AppShell.tsx` & `App.tsx`.
 - **Current Phase:** **Phase 4 — Complete School Timetable Management** Complete & Synced. Ready for **NEXT**.
+
+### Entry 24 — Prompt 19: Complete Student Attendance Management System (2026-12-06)
+- **Conclusion:**
+  1. Added `attendance_sessions`, `student_attendance`, `student_leave_requests`, `attendance_corrections`, `attendance_lock_history`, and `attendance_notification_logs` in `migrate.js`, `bootstrap.js`, and `prisma/schema.prisma`.
+  2. Added 21 granular `attendance.*` RBAC permissions in `backend/src/constants/permissions.js`.
+  3. Built `backend/src/utils/attendanceHelpers.js` (percentage formula, late grace calculation, holiday/weekly-off guard) and `backend/src/routes/attendance.routes.js` (`/api/v1/school/attendance/*` dashboard, daily/period marking with idempotency + non-duplicate guardian notifications, registers, leave requests, corrections, lock/unlock).
+  4. Integrated attendance into `employeeWorkspace.routes.js` (`/employee/attendance/today`) and `StudentsScreen.tsx` (Student Profile `attendance` tab), built `AttendanceScreen.tsx`, and wired `attendance` into `AppShell.tsx` & `App.tsx`.
+- **Current Phase:** **Phase 4 — Student Attendance Management** Complete & Synced. Ready for **NEXT**.

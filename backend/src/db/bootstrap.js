@@ -45,6 +45,9 @@ async function ensureDatabaseReady() {
       await query(`SELECT 1 FROM timetable_periods LIMIT 1`);
       await query(`SELECT 1 FROM timetables LIMIT 1`);
       await query(`SELECT 1 FROM timetable_entries LIMIT 1`);
+      await query(`SELECT 1 FROM attendance_sessions LIMIT 1`);
+      await query(`SELECT 1 FROM student_attendance LIMIT 1`);
+      await query(`SELECT 1 FROM student_leave_requests LIMIT 1`);
       const roleCheck = await query(`SELECT COUNT(*)::int AS cnt FROM roles`);
       if (roleCheck.rows[0].cnt === 0) {
         await seed();

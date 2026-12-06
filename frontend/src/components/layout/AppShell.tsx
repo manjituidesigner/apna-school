@@ -226,7 +226,7 @@ export function AppShell({
           key: 'attendance',
           label: 'Attendance',
           icon: (c, s) => <CalendarCheck size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('attendance:mark')),
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('attendance:mark') || hasPermission('attendance.view')),
         },
         {
           key: 'academics',
