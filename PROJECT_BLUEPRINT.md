@@ -279,3 +279,14 @@ Every school has:
 - **Frontend (`frontend/src/screens/TransportScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
   - Responsive Transport Management workspace with 8 live KPI cards, Overview, Vehicles & Docs, Routes & Stops, Staff & Allocations, Trips & Attendance, GPS/Maintenance/Incidents & CSV Exports.
 - **Current Phase:** **Phase 4 — Transport Management System** Complete & Synced. Ready for **NEXT**.
+
+### 30. Canteen & Food Management System (Prompt 25)
+- **Database Schema & Migrations (`backend/src/db/migrate.js`, `prisma/schema.prisma`, `backend/src/db/bootstrap.js`):**
+  - Added 19 normalized multi-tenant canteen tables: `canteen_profiles`, `canteen_counters`, `canteen_categories`, `canteen_food_items`, `canteen_ingredients`, `canteen_stock_movements`, `canteen_suppliers`, `canteen_purchases`, `canteen_menus`, `canteen_menu_items`, `canteen_members`, `canteen_wallet_transactions`, `canteen_meal_plans`, `canteen_subscriptions`, `canteen_sequences`, `canteen_orders`, `canteen_order_items`, `canteen_meal_consumptions`, `canteen_wastage_records`, `canteen_food_safety_checks`, `canteen_refunds`.
+- **Canteen Engine (`backend/src/utils/canteenEngine.js`):**
+  - Integer-paise order & wallet arithmetic, negative-stock guard, FEFO (First Expired, First Out) batch selection, allergen conflict & incomplete-data `REVIEW_REQUIRED` safety checks, revocable QR token generation & format validation, and atomic sequential numbering.
+- **APIs & RBAC (`backend/src/routes/canteen.routes.js`, `backend/src/routes/parentCanteen.routes.js`, `backend/src/constants/permissions.js`):**
+  - 31 granular `canteen.*` RBAC permissions, School Canteen API (`/api/v1/school/canteen/*`) covering dashboard KPIs, profiles/categories/food items, daily menu publishing, transactional inventory adjustments, member registration & wallet top-ups, meal plans & subscriptions, allergen-checked orders & kitchen display transitions, duplicate-safe QR meal verification, food safety checks & wastage; plus Parent Canteen API (`/api/v1/parent/canteen/menu`, `/children/:studentId/summary`).
+- **Frontend (`frontend/src/screens/CanteenScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
+  - Responsive Canteen & Food Management workspace with 10 real KPI cards, QR meal verification bar, Overview, Food & Menus, Orders & Kitchen, Members/Plans/QR, Inventory, Food Safety/Wastage & CSV Exports.
+- **Current Phase:** **Phase 4 — Canteen & Food Management System** Complete & Synced. Ready for **NEXT**.

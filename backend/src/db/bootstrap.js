@@ -64,6 +64,9 @@ async function ensureDatabaseReady() {
       await query(`SELECT 1 FROM transport_vehicles LIMIT 1`);
       await query(`SELECT 1 FROM transport_routes LIMIT 1`);
       await query(`SELECT 1 FROM transport_trips LIMIT 1`);
+      await query(`SELECT 1 FROM canteen_food_items LIMIT 1`);
+      await query(`SELECT 1 FROM canteen_orders LIMIT 1`);
+      await query(`SELECT 1 FROM canteen_members LIMIT 1`);
       const roleCheck = await query(`SELECT COUNT(*)::int AS cnt FROM roles`);
       if (roleCheck.rows[0].cnt === 0) {
         await seed();

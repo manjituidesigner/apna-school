@@ -2674,6 +2674,299 @@ CREATE TABLE IF NOT EXISTS transport_settings (
   notify_parents_on_boarding BOOLEAN NOT NULL DEFAULT TRUE,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ==========================================
+-- CANTEEN & FOOD MANAGEMENT (PROMPT 25)
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS canteen_profiles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(150) NOT NULL,
+  code VARCHAR(40) NOT NULL,
+  location VARCHAR(160),
+  contact_person VARCHAR(120),
+  contact_phone VARCHAR(30),
+  operating_hours VARCHAR(100),
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_counters (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  canteen_id UUID NOT NULL REFERENCES canteen_profiles(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  code VARCHAR(40) NOT NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  UNIQUE (school_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_categories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  description TEXT,
+  display_order INT NOT NULL DEFAULT 1,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  UNIQUE (school_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_food_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  category_id UUID REFERENCES canteen_categories(id) ON DELETE SET NULL,
+  name VARCHAR(160) NOT NULL,
+  item_code VARCHAR(50) NOT NULL,
+  description TEXT,
+  selling_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  cost_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  unit VARCHAR(30) DEFAULT 'PLATE',
+  portion_size VARCHAR(60),
+  prep_time_min INT DEFAULT 10,
+  dietary_type VARCHAR(30) NOT NULL DEFAULT 'VEG',
+  allergens JSONB NOT NULL DEFAULT '[]'::jsonb,
+  allergen_data_complete BOOLEAN NOT NULL DEFAULT FALSE,
+  nutrition_info JSONB,
+  daily_limit INT,
+  is_available BOOLEAN NOT NULL DEFAULT TRUE,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, item_code)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_ingredients (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(160) NOT NULL,
+  item_code VARCHAR(50) NOT NULL,
+  category VARCHAR(60) DEFAULT 'OTHER',
+  unit VARCHAR(30) NOT NULL DEFAULT 'KG',
+  current_stock NUMERIC(12, 3) NOT NULL DEFAULT 0,
+  min_stock NUMERIC(12, 3) NOT NULL DEFAULT 5,
+  reorder_level NUMERIC(12, 3) NOT NULL DEFAULT 10,
+  purchase_price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  storage_location VARCHAR(120),
+  expiry_date DATE,
+  batch_number VARCHAR(60),
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, item_code)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_stock_movements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  ingredient_id UUID NOT NULL REFERENCES canteen_ingredients(id) ON DELETE RESTRICT,
+  movement_type VARCHAR(30) NOT NULL,
+  quantity_delta NUMERIC(12, 3) NOT NULL,
+  balance_after NUMERIC(12, 3) NOT NULL,
+  reference_note TEXT,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS canteen_suppliers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(160) NOT NULL,
+  contact_person VARCHAR(120),
+  phone VARCHAR(30),
+  email VARCHAR(160),
+  gstin VARCHAR(30),
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  UNIQUE (school_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_purchases (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  purchase_number VARCHAR(50) NOT NULL,
+  supplier_id UUID REFERENCES canteen_suppliers(id) ON DELETE SET NULL,
+  purchase_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  invoice_reference VARCHAR(100),
+  status VARCHAR(25) NOT NULL DEFAULT 'RECEIVED',
+  remarks TEXT,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, purchase_number)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_menus (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  menu_date DATE NOT NULL,
+  meal_period VARCHAR(30) NOT NULL DEFAULT 'LUNCH',
+  counter_id UUID REFERENCES canteen_counters(id) ON DELETE SET NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'PUBLISHED',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, menu_date, meal_period, counter_id)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_menu_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  menu_id UUID NOT NULL REFERENCES canteen_menus(id) ON DELETE CASCADE,
+  food_item_id UUID NOT NULL REFERENCES canteen_food_items(id) ON DELETE RESTRICT,
+  price NUMERIC(12, 2) NOT NULL,
+  available_qty INT NOT NULL DEFAULT 50,
+  sold_qty INT NOT NULL DEFAULT 0,
+  is_sold_out BOOLEAN NOT NULL DEFAULT FALSE,
+  UNIQUE (menu_id, food_item_id)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  member_number VARCHAR(50) NOT NULL,
+  member_type VARCHAR(25) NOT NULL DEFAULT 'STUDENT',
+  student_id UUID REFERENCES students(id) ON DELETE SET NULL,
+  employee_id UUID REFERENCES employees(id) ON DELETE SET NULL,
+  full_name VARCHAR(160) NOT NULL,
+  qr_token VARCHAR(120) NOT NULL,
+  qr_revoked BOOLEAN NOT NULL DEFAULT FALSE,
+  allergies JSONB NOT NULL DEFAULT '[]'::jsonb,
+  dietary_restrictions TEXT,
+  wallet_balance NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, member_number),
+  UNIQUE (school_id, qr_token)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_wallet_transactions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  member_id UUID NOT NULL REFERENCES canteen_members(id) ON DELETE RESTRICT,
+  tx_type VARCHAR(25) NOT NULL,
+  amount NUMERIC(12, 2) NOT NULL,
+  balance_after NUMERIC(12, 2) NOT NULL,
+  reference_note TEXT,
+  idempotency_key VARCHAR(120),
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS canteen_meal_plans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  plan_name VARCHAR(150) NOT NULL,
+  plan_type VARCHAR(30) NOT NULL DEFAULT 'MONTHLY',
+  meal_periods JSONB NOT NULL DEFAULT '["LUNCH"]'::jsonb,
+  price NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  daily_allowance INT NOT NULL DEFAULT 1,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS canteen_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  member_id UUID NOT NULL REFERENCES canteen_members(id) ON DELETE RESTRICT,
+  plan_id UUID NOT NULL REFERENCES canteen_meal_plans(id) ON DELETE RESTRICT,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  price_paid NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS canteen_sequences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  seq_type VARCHAR(40) NOT NULL,
+  year_num INT NOT NULL,
+  last_seq INT NOT NULL DEFAULT 0,
+  UNIQUE (school_id, seq_type, year_num)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  order_number VARCHAR(50) NOT NULL,
+  member_id UUID NOT NULL REFERENCES canteen_members(id) ON DELETE RESTRICT,
+  order_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  meal_period VARCHAR(30) NOT NULL DEFAULT 'LUNCH',
+  subtotal NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  discount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  payment_mode VARCHAR(30) NOT NULL DEFAULT 'CASH',
+  payment_status VARCHAR(25) NOT NULL DEFAULT 'PAID',
+  status VARCHAR(25) NOT NULL DEFAULT 'PLACED',
+  remarks TEXT,
+  idempotency_key VARCHAR(120),
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, order_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_canteen_orders_date ON canteen_orders(school_id, order_date, status);
+
+CREATE TABLE IF NOT EXISTS canteen_order_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  order_id UUID NOT NULL REFERENCES canteen_orders(id) ON DELETE CASCADE,
+  food_item_id UUID NOT NULL REFERENCES canteen_food_items(id) ON DELETE RESTRICT,
+  item_name_snapshot VARCHAR(160) NOT NULL,
+  unit_price NUMERIC(12, 2) NOT NULL,
+  quantity INT NOT NULL DEFAULT 1,
+  line_total NUMERIC(12, 2) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS canteen_meal_consumptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  member_id UUID NOT NULL REFERENCES canteen_members(id) ON DELETE RESTRICT,
+  subscription_id UUID REFERENCES canteen_subscriptions(id) ON DELETE SET NULL,
+  order_id UUID REFERENCES canteen_orders(id) ON DELETE SET NULL,
+  meal_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  meal_period VARCHAR(30) NOT NULL DEFAULT 'LUNCH',
+  verified_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  collected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, member_id, meal_date, meal_period)
+);
+
+CREATE TABLE IF NOT EXISTS canteen_wastage_records (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  ingredient_id UUID REFERENCES canteen_ingredients(id) ON DELETE SET NULL,
+  food_item_id UUID REFERENCES canteen_food_items(id) ON DELETE SET NULL,
+  category VARCHAR(40) NOT NULL DEFAULT 'UNSOLD_FOOD',
+  quantity NUMERIC(12, 3) NOT NULL,
+  unit VARCHAR(30) NOT NULL DEFAULT 'KG',
+  estimated_cost NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  wastage_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  reason TEXT,
+  recorded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS canteen_food_safety_checks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  check_type VARCHAR(40) NOT NULL DEFAULT 'HYGIENE',
+  check_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  temperature_c NUMERIC(5, 2),
+  status VARCHAR(25) NOT NULL DEFAULT 'PASSED',
+  notes TEXT,
+  checked_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS canteen_refunds (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  order_id UUID NOT NULL REFERENCES canteen_orders(id) ON DELETE RESTRICT,
+  amount NUMERIC(12, 2) NOT NULL,
+  reason TEXT NOT NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'PROCESSED',
+  processed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 async function migrate() {

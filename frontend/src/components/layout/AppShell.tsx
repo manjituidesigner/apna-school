@@ -280,7 +280,7 @@ export function AppShell({
           key: 'canteen',
           label: 'Canteen',
           icon: (c, s) => <Utensils size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && isSchoolAdmin,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('canteen.dashboard.view')),
         },
         {
           key: 'leaves',
