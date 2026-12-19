@@ -2102,6 +2102,312 @@ CREATE TABLE IF NOT EXISTS fee_reminder_logs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (invoice_id, guardian_id, event_type)
 );
+
+-- ==========================================
+-- LIBRARY MANAGEMENT SYSTEM (PROMPT 23)
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS library_categories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  parent_id UUID REFERENCES library_categories(id) ON DELETE SET NULL,
+  description TEXT,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS library_authors (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(160) NOT NULL,
+  biography TEXT,
+  country VARCHAR(80),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS library_publishers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(160) NOT NULL,
+  contact_details VARCHAR(180),
+  address TEXT,
+  website VARCHAR(200),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS library_suppliers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(160) NOT NULL,
+  contact_person VARCHAR(120),
+  phone VARCHAR(30),
+  email VARCHAR(160),
+  address TEXT,
+  gstin VARCHAR(30),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS library_books (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  title VARCHAR(255) NOT NULL,
+  subtitle VARCHAR(255),
+  isbn10 VARCHAR(20),
+  isbn13 VARCHAR(25),
+  accession_prefix VARCHAR(30) DEFAULT 'LIB',
+  category_id UUID REFERENCES library_categories(id) ON DELETE SET NULL,
+  author_id UUID REFERENCES library_authors(id) ON DELETE SET NULL,
+  co_authors TEXT,
+  publisher_id UUID REFERENCES library_publishers(id) ON DELETE SET NULL,
+  supplier_id UUID REFERENCES library_suppliers(id) ON DELETE SET NULL,
+  publication_year INT,
+  edition VARCHAR(60),
+  language VARCHAR(60) DEFAULT 'English',
+  pages INT,
+  description TEXT,
+  cover_image_url TEXT,
+  keywords TEXT,
+  shelf_location VARCHAR(80),
+  rack_number VARCHAR(40),
+  subject_id UUID REFERENCES subjects(id) ON DELETE SET NULL,
+  class_id UUID REFERENCES school_classes(id) ON DELETE SET NULL,
+  purchase_price NUMERIC(12, 2) DEFAULT 0,
+  acquisition_date DATE,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_library_books_school_isbn ON library_books(school_id, isbn13, isbn10);
+CREATE INDEX IF NOT EXISTS idx_library_books_school_title ON library_books(school_id, title);
+
+CREATE TABLE IF NOT EXISTS library_book_copies (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  book_id UUID NOT NULL REFERENCES library_books(id) ON DELETE RESTRICT,
+  accession_number VARCHAR(60) NOT NULL,
+  barcode VARCHAR(80) NOT NULL,
+  qr_payload VARCHAR(200) NOT NULL,
+  copy_number INT NOT NULL DEFAULT 1,
+  shelf_location VARCHAR(80),
+  rack_number VARCHAR(40),
+  purchase_date DATE,
+  purchase_price NUMERIC(12, 2) DEFAULT 0,
+  funding_source VARCHAR(80) DEFAULT 'SCHOOL_BUDGET',
+  condition_status VARCHAR(30) NOT NULL DEFAULT 'GOOD',
+  availability_status VARCHAR(30) NOT NULL DEFAULT 'AVAILABLE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, accession_number),
+  UNIQUE (school_id, barcode)
+);
+
+CREATE INDEX IF NOT EXISTS idx_library_copies_book ON library_book_copies(school_id, book_id, availability_status);
+
+CREATE TABLE IF NOT EXISTS library_copy_status_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  copy_id UUID NOT NULL REFERENCES library_book_copies(id) ON DELETE CASCADE,
+  previous_status VARCHAR(30),
+  new_status VARCHAR(30) NOT NULL,
+  previous_condition VARCHAR(30),
+  new_condition VARCHAR(30),
+  reason TEXT,
+  changed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS library_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  member_number VARCHAR(50) NOT NULL,
+  member_type VARCHAR(30) NOT NULL,
+  student_id UUID REFERENCES students(id) ON DELETE SET NULL,
+  employee_id UUID REFERENCES employees(id) ON DELETE SET NULL,
+  full_name VARCHAR(160) NOT NULL,
+  class_section_label VARCHAR(120),
+  department_label VARCHAR(120),
+  contact_phone VARCHAR(30),
+  contact_email VARCHAR(160),
+  start_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  expiry_date DATE,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, member_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_library_members_school_status ON library_members(school_id, member_type, status);
+
+CREATE TABLE IF NOT EXISTS library_policies (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  member_type VARCHAR(30) NOT NULL,
+  max_books INT NOT NULL DEFAULT 3,
+  max_reservations INT NOT NULL DEFAULT 2,
+  issue_days INT NOT NULL DEFAULT 14,
+  max_renewals INT NOT NULL DEFAULT 2,
+  grace_days INT NOT NULL DEFAULT 2,
+  fine_per_day NUMERIC(12, 2) NOT NULL DEFAULT 5.00,
+  max_fine_cap NUMERIC(12, 2) NOT NULL DEFAULT 200.00,
+  reservation_hold_days INT NOT NULL DEFAULT 3,
+  replacement_multiplier NUMERIC(6, 2) NOT NULL DEFAULT 1.00,
+  skip_holidays_due_date BOOLEAN NOT NULL DEFAULT TRUE,
+  allow_overdue_renewal BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, member_type)
+);
+
+CREATE TABLE IF NOT EXISTS library_sequences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  seq_type VARCHAR(40) NOT NULL,
+  year_num INT NOT NULL,
+  last_seq INT NOT NULL DEFAULT 0,
+  UNIQUE (school_id, seq_type, year_num)
+);
+
+CREATE TABLE IF NOT EXISTS library_loans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  issue_number VARCHAR(50) NOT NULL,
+  member_id UUID NOT NULL REFERENCES library_members(id) ON DELETE RESTRICT,
+  book_id UUID NOT NULL REFERENCES library_books(id) ON DELETE RESTRICT,
+  copy_id UUID NOT NULL REFERENCES library_book_copies(id) ON DELETE RESTRICT,
+  issue_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  due_date DATE NOT NULL,
+  returned_at TIMESTAMPTZ,
+  return_condition VARCHAR(30),
+  renewal_count INT NOT NULL DEFAULT 0,
+  status VARCHAR(25) NOT NULL DEFAULT 'ISSUED',
+  policy_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
+  remarks TEXT,
+  issued_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  returned_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  idempotency_key VARCHAR(120),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, issue_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_library_loans_active ON library_loans(school_id, status, due_date);
+CREATE INDEX IF NOT EXISTS idx_library_loans_copy ON library_loans(school_id, copy_id, status);
+
+CREATE TABLE IF NOT EXISTS library_loan_renewals (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  loan_id UUID NOT NULL REFERENCES library_loans(id) ON DELETE CASCADE,
+  previous_due_date DATE NOT NULL,
+  new_due_date DATE NOT NULL,
+  renewal_number INT NOT NULL,
+  reason TEXT,
+  renewed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS library_reservations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  book_id UUID NOT NULL REFERENCES library_books(id) ON DELETE RESTRICT,
+  copy_id UUID REFERENCES library_book_copies(id) ON DELETE SET NULL,
+  member_id UUID NOT NULL REFERENCES library_members(id) ON DELETE RESTRICT,
+  queue_position INT NOT NULL DEFAULT 1,
+  status VARCHAR(30) NOT NULL DEFAULT 'WAITING',
+  hold_expires_at TIMESTAMPTZ,
+  remarks TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_library_res_queue ON library_reservations(school_id, book_id, status, queue_position);
+
+CREATE TABLE IF NOT EXISTS library_fines (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  loan_id UUID REFERENCES library_loans(id) ON DELETE SET NULL,
+  member_id UUID NOT NULL REFERENCES library_members(id) ON DELETE RESTRICT,
+  fine_type VARCHAR(30) NOT NULL DEFAULT 'OVERDUE',
+  overdue_days INT NOT NULL DEFAULT 0,
+  amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  paid_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  waived_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  status VARCHAR(25) NOT NULL DEFAULT 'PENDING',
+  waiver_reason TEXT,
+  waived_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  paid_at TIMESTAMPTZ,
+  payment_mode VARCHAR(30),
+  reference_no VARCHAR(80),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_library_fines_member ON library_fines(school_id, member_id, status);
+
+CREATE TABLE IF NOT EXISTS library_acquisitions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  purchase_number VARCHAR(50) NOT NULL,
+  supplier_id UUID REFERENCES library_suppliers(id) ON DELETE SET NULL,
+  acquisition_type VARCHAR(30) NOT NULL DEFAULT 'PURCHASE',
+  purchase_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  invoice_reference VARCHAR(100),
+  total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  status VARCHAR(30) NOT NULL DEFAULT 'ORDERED',
+  remarks TEXT,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  verified_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, purchase_number)
+);
+
+CREATE TABLE IF NOT EXISTS library_acquisition_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  acquisition_id UUID NOT NULL REFERENCES library_acquisitions(id) ON DELETE CASCADE,
+  book_id UUID NOT NULL REFERENCES library_books(id) ON DELETE RESTRICT,
+  ordered_qty INT NOT NULL DEFAULT 1,
+  received_qty INT NOT NULL DEFAULT 0,
+  damaged_qty INT NOT NULL DEFAULT 0,
+  unit_price NUMERIC(12, 2) NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS library_stock_audits (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  audit_number VARCHAR(50) NOT NULL,
+  title VARCHAR(180) NOT NULL,
+  scope_type VARCHAR(30) NOT NULL DEFAULT 'FULL_LIBRARY',
+  status VARCHAR(30) NOT NULL DEFAULT 'IN_PROGRESS',
+  expected_count INT NOT NULL DEFAULT 0,
+  verified_count INT NOT NULL DEFAULT 0,
+  missing_count INT NOT NULL DEFAULT 0,
+  damaged_count INT NOT NULL DEFAULT 0,
+  notes TEXT,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  approved_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, audit_number)
+);
+
+CREATE TABLE IF NOT EXISTS library_stock_audit_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  audit_id UUID NOT NULL REFERENCES library_stock_audits(id) ON DELETE CASCADE,
+  copy_id UUID NOT NULL REFERENCES library_book_copies(id) ON DELETE RESTRICT,
+  expected_status VARCHAR(30) NOT NULL,
+  observed_status VARCHAR(30) NOT NULL DEFAULT 'VERIFIED',
+  discrepancy_notes TEXT,
+  scanned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (audit_id, copy_id)
+);
 `;
 
 async function migrate() {

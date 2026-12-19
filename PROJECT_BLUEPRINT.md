@@ -257,3 +257,14 @@ Every school has:
 - **Frontend (`frontend/src/screens/FeesScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
   - Responsive Fees & Accounts workspace with 8 real KPI cards, Overview, Heads & Structures, Invoices & Ledger, Collect & Receipts, Concessions & Refunds, Cashier Counter, and CSV export.
 - **Current Phase:** **Phase 4 — Fees & Accounts Management** Complete & Synced. Ready for **NEXT**.
+
+### 28. Library Management System (Prompt 23)
+- **Database Schema & Migrations (`backend/src/db/migrate.js`, `prisma/schema.prisma`, `backend/src/db/bootstrap.js`):**
+  - Added 16 multi-tenant library tables: `library_categories`, `library_authors`, `library_publishers`, `library_suppliers`, `library_books`, `library_book_copies`, `library_copy_status_history`, `library_members`, `library_policies`, `library_sequences`, `library_loans`, `library_loan_renewals`, `library_reservations`, `library_fines`, `library_acquisitions`, `library_acquisition_items`, `library_stock_audits`, `library_stock_audit_items`.
+- **Library Engine (`backend/src/utils/libraryEngine.js`):**
+  - Integer-paise fine arithmetic, holiday-aware due date calculation, grace-day & capped overdue fine calculation, borrowing limit & renewal eligibility checks, school-scoped barcode/QR payload generation, and atomic sequential numbering.
+- **APIs & RBAC (`backend/src/routes/library.routes.js`, `backend/src/routes/parentLibrary.routes.js`, `backend/src/constants/permissions.js`):**
+  - 30 granular `library.*` RBAC permissions, School Library API (`/api/v1/school/library/*`) covering dashboard KPIs, catalog & master directories, physical copy bulk generation & barcode lookup, student auto-sync & members, per-member-type borrowing policies, concurrency-safe issue (`FOR UPDATE`), idempotent return with reservation queue promotion, renewals, fine collection/waiver, acquisitions, and stock audits; plus Parent Library API (`/api/v1/parent/library/children/:studentId/summary`).
+- **Frontend (`frontend/src/screens/LibraryScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
+  - Responsive Library Management workspace with 10 real KPI cards, quick accession/barcode lookup bar, Overview, Catalog & Copies (with QR/Barcode label modal), Issue & Return, Members & Policies, Reservations & Fines, Audits & CSV Exports.
+- **Current Phase:** **Phase 4 — Library Management System** Complete & Synced. Ready for **NEXT**.

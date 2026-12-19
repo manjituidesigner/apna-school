@@ -2418,3 +2418,339 @@ model FeeReminderLog {
   @@unique([invoiceId, guardianId, eventType])
   @@map("fee_reminder_logs")
 }
+
+// ==========================================
+// LIBRARY MANAGEMENT SYSTEM (PROMPT 23)
+// ==========================================
+
+model LibraryCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  schoolId    String   @db.Uuid
+  name        String   @db.VarChar(120)
+  parentId    String?  @db.Uuid
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@unique([schoolId, name])
+  @@map("library_categories")
+}
+
+model LibraryAuthor {
+  id        String   @id @default(uuid()) @db.Uuid
+  schoolId  String   @db.Uuid
+  name      String   @db.VarChar(160)
+  biography String?
+  country   String?  @db.VarChar(80)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([schoolId, name])
+  @@map("library_authors")
+}
+
+model LibraryPublisher {
+  id             String   @id @default(uuid()) @db.Uuid
+  schoolId       String   @db.Uuid
+  name           String   @db.VarChar(160)
+  contactDetails String?  @db.VarChar(180)
+  address        String?
+  website        String?  @db.VarChar(200)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  @@unique([schoolId, name])
+  @@map("library_publishers")
+}
+
+model LibrarySupplier {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  name          String   @db.VarChar(160)
+  contactPerson String?  @db.VarChar(120)
+  phone         String?  @db.VarChar(30)
+  email         String?  @db.VarChar(160)
+  address       String?
+  gstin         String?  @db.VarChar(30)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  @@unique([schoolId, name])
+  @@map("library_suppliers")
+}
+
+model LibraryBook {
+  id              String    @id @default(uuid()) @db.Uuid
+  schoolId        String    @db.Uuid
+  title           String    @db.VarChar(255)
+  subtitle        String?   @db.VarChar(255)
+  isbn10          String?   @db.VarChar(20)
+  isbn13          String?   @db.VarChar(25)
+  accessionPrefix String?   @default("LIB") @db.VarChar(30)
+  categoryId      String?   @db.Uuid
+  authorId        String?   @db.Uuid
+  coAuthors       String?
+  publisherId     String?   @db.Uuid
+  supplierId      String?   @db.Uuid
+  publicationYear Int?
+  edition         String?   @db.VarChar(60)
+  language        String?   @default("English") @db.VarChar(60)
+  pages           Int?
+  description     String?
+  coverImageUrl   String?
+  keywords        String?
+  shelfLocation   String?   @db.VarChar(80)
+  rackNumber      String?   @db.VarChar(40)
+  subjectId       String?   @db.Uuid
+  classId         String?   @db.Uuid
+  purchasePrice   Decimal?  @default(0) @db.Decimal(12, 2)
+  acquisitionDate DateTime? @db.Date
+  status          String    @default("ACTIVE") @db.VarChar(25)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([schoolId, isbn13, isbn10])
+  @@index([schoolId, title])
+  @@map("library_books")
+}
+
+model LibraryBookCopy {
+  id                 String    @id @default(uuid()) @db.Uuid
+  schoolId           String    @db.Uuid
+  bookId             String    @db.Uuid
+  accessionNumber    String    @db.VarChar(60)
+  barcode            String    @db.VarChar(80)
+  qrPayload          String    @db.VarChar(200)
+  copyNumber         Int       @default(1)
+  shelfLocation      String?   @db.VarChar(80)
+  rackNumber         String?   @db.VarChar(40)
+  purchaseDate       DateTime? @db.Date
+  purchasePrice      Decimal?  @default(0) @db.Decimal(12, 2)
+  fundingSource      String?   @default("SCHOOL_BUDGET") @db.VarChar(80)
+  conditionStatus    String    @default("GOOD") @db.VarChar(30)
+  availabilityStatus String    @default("AVAILABLE") @db.VarChar(30)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@unique([schoolId, accessionNumber])
+  @@unique([schoolId, barcode])
+  @@index([schoolId, bookId, availabilityStatus])
+  @@map("library_book_copies")
+}
+
+model LibraryCopyStatusHistory {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  copyId            String   @db.Uuid
+  previousStatus    String?  @db.VarChar(30)
+  newStatus         String   @db.VarChar(30)
+  previousCondition String?  @db.VarChar(30)
+  newCondition      String?  @db.VarChar(30)
+  reason            String?
+  changedBy         String?  @db.Uuid
+  createdAt         DateTime @default(now())
+
+  @@map("library_copy_status_history")
+}
+
+model LibraryMember {
+  id                String    @id @default(uuid()) @db.Uuid
+  schoolId          String    @db.Uuid
+  memberNumber      String    @db.VarChar(50)
+  memberType        String    @db.VarChar(30)
+  studentId         String?   @db.Uuid
+  employeeId        String?   @db.Uuid
+  fullName          String    @db.VarChar(160)
+  classSectionLabel String?   @db.VarChar(120)
+  departmentLabel   String?   @db.VarChar(120)
+  contactPhone      String?   @db.VarChar(30)
+  contactEmail      String?   @db.VarChar(160)
+  startDate         DateTime  @default(now()) @db.Date
+  expiryDate        DateTime? @db.Date
+  status            String    @default("ACTIVE") @db.VarChar(25)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([schoolId, memberNumber])
+  @@index([schoolId, memberType, status])
+  @@map("library_members")
+}
+
+model LibraryPolicy {
+  id                    String   @id @default(uuid()) @db.Uuid
+  schoolId              String   @db.Uuid
+  memberType            String   @db.VarChar(30)
+  maxBooks              Int      @default(3)
+  maxReservations       Int      @default(2)
+  issueDays             Int      @default(14)
+  maxRenewals           Int      @default(2)
+  graceDays             Int      @default(2)
+  finePerDay            Decimal  @default(5.00) @db.Decimal(12, 2)
+  maxFineCap            Decimal  @default(200.00) @db.Decimal(12, 2)
+  reservationHoldDays   Int      @default(3)
+  replacementMultiplier Decimal  @default(1.00) @db.Decimal(6, 2)
+  skipHolidaysDueDate   Boolean  @default(true)
+  allowOverdueRenewal   Boolean  @default(false)
+  updatedAt             DateTime @updatedAt
+
+  @@unique([schoolId, memberType])
+  @@map("library_policies")
+}
+
+model LibrarySequence {
+  id       String @id @default(uuid()) @db.Uuid
+  schoolId String @db.Uuid
+  seqType  String @db.VarChar(40)
+  yearNum  Int
+  lastSeq  Int    @default(0)
+
+  @@unique([schoolId, seqType, yearNum])
+  @@map("library_sequences")
+}
+
+model LibraryLoan {
+  id              String    @id @default(uuid()) @db.Uuid
+  schoolId        String    @db.Uuid
+  issueNumber     String    @db.VarChar(50)
+  memberId        String    @db.Uuid
+  bookId          String    @db.Uuid
+  copyId          String    @db.Uuid
+  issueDate       DateTime  @default(now()) @db.Date
+  dueDate         DateTime  @db.Date
+  returnedAt      DateTime?
+  returnCondition String?   @db.VarChar(30)
+  renewalCount    Int       @default(0)
+  status          String    @default("ISSUED") @db.VarChar(25)
+  policySnapshot  Json      @default("{}")
+  remarks         String?
+  issuedBy        String?   @db.Uuid
+  returnedBy      String?   @db.Uuid
+  idempotencyKey  String?   @db.VarChar(120)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([schoolId, issueNumber])
+  @@index([schoolId, status, dueDate])
+  @@index([schoolId, copyId, status])
+  @@map("library_loans")
+}
+
+model LibraryLoanRenewal {
+  id              String   @id @default(uuid()) @db.Uuid
+  schoolId        String   @db.Uuid
+  loanId          String   @db.Uuid
+  previousDueDate DateTime @db.Date
+  newDueDate      DateTime @db.Date
+  renewalNumber   Int
+  reason          String?
+  renewedBy       String?  @db.Uuid
+  createdAt       DateTime @default(now())
+
+  @@map("library_loan_renewals")
+}
+
+model LibraryReservation {
+  id            String    @id @default(uuid()) @db.Uuid
+  schoolId      String    @db.Uuid
+  bookId        String    @db.Uuid
+  copyId        String?   @db.Uuid
+  memberId      String    @db.Uuid
+  queuePosition Int       @default(1)
+  status        String    @default("WAITING") @db.VarChar(30)
+  holdExpiresAt DateTime?
+  remarks       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([schoolId, bookId, status, queuePosition])
+  @@map("library_reservations")
+}
+
+model LibraryFine {
+  id           String    @id @default(uuid()) @db.Uuid
+  schoolId     String    @db.Uuid
+  loanId       String?   @db.Uuid
+  memberId     String    @db.Uuid
+  fineType     String    @default("OVERDUE") @db.VarChar(30)
+  overdueDays  Int       @default(0)
+  amount       Decimal   @default(0) @db.Decimal(12, 2)
+  paidAmount   Decimal   @default(0) @db.Decimal(12, 2)
+  waivedAmount Decimal   @default(0) @db.Decimal(12, 2)
+  status       String    @default("PENDING") @db.VarChar(25)
+  waiverReason String?
+  waivedBy     String?   @db.Uuid
+  paidAt       DateTime?
+  paymentMode  String?   @db.VarChar(30)
+  referenceNo  String?   @db.VarChar(80)
+  createdAt    DateTime  @default(now())
+
+  @@index([schoolId, memberId, status])
+  @@map("library_fines")
+}
+
+model LibraryAcquisition {
+  id               String   @id @default(uuid()) @db.Uuid
+  schoolId         String   @db.Uuid
+  purchaseNumber   String   @db.VarChar(50)
+  supplierId       String?  @db.Uuid
+  acquisitionType  String   @default("PURCHASE") @db.VarChar(30)
+  purchaseDate     DateTime @default(now()) @db.Date
+  invoiceReference String?  @db.VarChar(100)
+  totalAmount      Decimal  @default(0) @db.Decimal(12, 2)
+  status           String   @default("ORDERED") @db.VarChar(30)
+  remarks          String?
+  createdBy        String?  @db.Uuid
+  verifiedBy       String?  @db.Uuid
+  createdAt        DateTime @default(now())
+
+  @@unique([schoolId, purchaseNumber])
+  @@map("library_acquisitions")
+}
+
+model LibraryAcquisitionItem {
+  id            String  @id @default(uuid()) @db.Uuid
+  schoolId      String  @db.Uuid
+  acquisitionId String  @db.Uuid
+  bookId        String  @db.Uuid
+  orderedQty    Int     @default(1)
+  receivedQty   Int     @default(0)
+  damagedQty    Int     @default(0)
+  unitPrice     Decimal @default(0) @db.Decimal(12, 2)
+
+  @@map("library_acquisition_items")
+}
+
+model LibraryStockAudit {
+  id            String    @id @default(uuid()) @db.Uuid
+  schoolId      String    @db.Uuid
+  auditNumber   String    @db.VarChar(50)
+  title         String    @db.VarChar(180)
+  scopeType     String    @default("FULL_LIBRARY") @db.VarChar(30)
+  status        String    @default("IN_PROGRESS") @db.VarChar(30)
+  expectedCount Int       @default(0)
+  verifiedCount Int       @default(0)
+  missingCount  Int       @default(0)
+  damagedCount  Int       @default(0)
+  notes         String?
+  createdBy     String?   @db.Uuid
+  approvedBy    String?   @db.Uuid
+  approvedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@unique([schoolId, auditNumber])
+  @@map("library_stock_audits")
+}
+
+model LibraryStockAuditItem {
+  id               String   @id @default(uuid()) @db.Uuid
+  schoolId         String   @db.Uuid
+  auditId          String   @db.Uuid
+  copyId           String   @db.Uuid
+  expectedStatus   String   @db.VarChar(30)
+  observedStatus   String   @default("VERIFIED") @db.VarChar(30)
+  discrepancyNotes String?
+  scannedAt        DateTime @default(now())
+
+  @@unique([auditId, copyId])
+  @@map("library_stock_audit_items")
+}

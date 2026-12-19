@@ -268,7 +268,7 @@ export function AppShell({
           key: 'library',
           label: 'Library',
           icon: (c, s) => <BookOpen size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('library:manage')),
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('library:manage') || hasPermission('library.dashboard.view')),
         },
         {
           key: 'transport',
