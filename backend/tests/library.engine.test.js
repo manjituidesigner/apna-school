@@ -69,7 +69,7 @@ test('generateLibraryBarcodePayload creates school-scoped code without exposing 
   assert.equal(payload, 'APNALIB:ST-SOLDIER:LIB-2026-000001');
 });
 
-test('All 30 library.* RBAC permissions are registered', () => {
+test('All 32 library.* RBAC permissions are registered', () => {
   const libKeys = AVAILABLE_PERMISSIONS.filter((p) => String(p.key).startsWith('library.'));
-  assert.equal(libKeys.length, 30);
+  assert.equal(libKeys.length, 32);
 });

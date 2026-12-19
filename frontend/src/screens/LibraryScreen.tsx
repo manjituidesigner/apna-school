@@ -41,7 +41,7 @@ import { useResponsive } from '../hooks/useResponsive';
 import { apiRequest } from '../services/api';
 import { FONT_FAMILY, RADIUS, SPACING, TYPOGRAPHY } from '../theme/tokens';
 
-type LibraryTab = 'overview' | 'catalog' | 'circulation' | 'members' | 'fines' | 'operations';
+type LibraryTab = 'overview' | 'catalog' | 'circulation' | 'members' | 'fines' | 'digital' | 'operations';
 
 function statusTone(status: string): BadgeTone {
   switch (String(status || '').toUpperCase()) {
@@ -115,6 +115,7 @@ export function LibraryScreen() {
   const [waiveFineTarget, setWaiveFineTarget] = useState<any | null>(null);
   const [barcodeCopy, setBarcodeCopy] = useState<any | null>(null);
   const [auditModalOpen, setAuditModalOpen] = useState(false);
+  const [digitalModalOpen, setDigitalModalOpen] = useState(false);
 
   // Forms
   const [bookForm, setBookForm] = useState({
@@ -145,6 +146,7 @@ export function LibraryScreen() {
   const [reservationForm, setReservationForm] = useState({ bookId: '', memberId: '', remarks: '' });
   const [waiveReason, setWaiveReason] = useState('');
   const [auditForm, setAuditForm] = useState({ title: '', scopeType: 'FULL_LIBRARY', notes: '' });
+  const [digitalForm, setDigitalForm] = useState({ title: '', authorName: '', resourceType: 'PDF', resourceUrl: '', accessScope: 'ALL_MEMBERS' });
   const [submitting, setSubmitting] = useState(false);
 
   // Queries
@@ -193,6 +195,11 @@ export function LibraryScreen() {
     queryFn: () => apiRequest<any>('/school/library/stock-audits', { token }),
     enabled: !!token,
   });
+  const digitalQuery = useQuery({
+    queryKey: ['library', 'digital'],
+    queryFn: () => apiRequest<any>('/school/library/digital-resources', { token }),
+    enabled: !!token,
+  });
 
   const invalidateLibrary = () => qc.invalidateQueries({ queryKey: ['library'] });
 
@@ -208,6 +215,7 @@ export function LibraryScreen() {
   const reservations: any[] = reservationsQuery.data?.reservations || [];
   const fines: any[] = finesQuery.data?.fines || [];
   const audits: any[] = auditsQuery.data?.audits || [];
+  const digitalResources: any[] = digitalQuery.data?.resources || [];
 
   const handleScanLookup = async () => {
     if (!scanCode.trim()) return;
@@ -481,12 +489,32 @@ export function LibraryScreen() {
     }
   };
 
+  const handleAddDigital = async () => {
+    if (!digitalForm.title.trim() || !digitalForm.resourceUrl.trim()) {
+      toast.show({ type: 'error', title: 'Missing fields', message: 'Title and resource URL are required.' });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await apiRequest('/school/library/digital-resources', { method: 'POST', token, body: digitalForm });
+      toast.show({ type: 'success', title: 'Digital Resource Added' });
+      setDigitalModalOpen(false);
+      setDigitalForm({ title: '', authorName: '', resourceType: 'PDF', resourceUrl: '', accessScope: 'ALL_MEMBERS' });
+      invalidateLibrary();
+    } catch (err: any) {
+      toast.show({ type: 'error', title: 'Failed', message: err?.message || 'Could not add digital resource.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const tabs: { key: LibraryTab; label: string }[] = [
     { key: 'overview', label: 'Overview' },
     { key: 'catalog', label: 'Catalog & Copies' },
     { key: 'circulation', label: 'Issue & Return' },
     { key: 'members', label: 'Members & Policies' },
     { key: 'fines', label: 'Reservations & Fines' },
+    { key: 'digital', label: 'Digital Library' },
     { key: 'operations', label: 'Audits & Reports' },
   ];
 
@@ -842,6 +870,46 @@ export function LibraryScreen() {
         </View>
       )}
 
+      {/* DIGITAL LIBRARY TAB */}
+      {activeTab === 'digital' && (
+        <Card style={{ padding: SPACING.lg, gap: SPACING.md }}>
+          <View style={styles.sectionHeader}>
+            <Text style={[TYPOGRAPHY.h4, { color: theme.text }]}>Digital Library Resources</Text>
+            <Button title="Add Resource" size="sm" icon={<Plus size={14} color="#fff" />} onPress={() => setDigitalModalOpen(true)} />
+          </View>
+          {digitalResources.length === 0 ? (
+            <EmptyState title="No digital resources" description="Add authorized PDF books, e-books, audio resources, or learning links." />
+          ) : (
+            digitalResources.map((dr) => (
+              <View key={dr.id} style={[styles.listRow, { borderColor: theme.border, flexWrap: 'wrap', gap: SPACING.sm }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: FONT_FAMILY.semiBold, color: theme.text }}>{dr.title}</Text>
+                  <Text style={{ fontSize: 12, color: theme.textMuted }}>
+                    {dr.resource_type} • {dr.access_scope} • Views: {dr.access_count}
+                  </Text>
+                </View>
+                <Button
+                  title="Open"
+                  size="sm"
+                  variant="outline"
+                  onPress={async () => {
+                    try {
+                      const res = await apiRequest<any>(`/school/library/digital-resources/${dr.id}/access`, { method: 'POST', token, body: {} });
+                      if (Platform.OS === 'web' && typeof window !== 'undefined' && res.resourceUrl) {
+                        window.open(res.resourceUrl, '_blank', 'noopener,noreferrer');
+                      }
+                      invalidateLibrary();
+                    } catch (err: any) {
+                      toast.show({ type: 'error', title: 'Access Denied', message: err?.message || 'Cannot access resource.' });
+                    }
+                  }}
+                />
+              </View>
+            ))
+          )}
+        </Card>
+      )}
+
       {/* AUDITS & REPORTS TAB */}
       {activeTab === 'operations' && (
         <View style={{ gap: SPACING.lg }}>
@@ -1099,6 +1167,19 @@ export function LibraryScreen() {
           <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: SPACING.sm }}>
             <Button title="Cancel" variant="ghost" onPress={() => setAuditModalOpen(false)} />
             <Button title={submitting ? 'Starting...' : 'Start Audit'} onPress={handleStartAudit} disabled={submitting} />
+          </View>
+        </View>
+      </ModalDialog>
+
+      {/* MODAL: DIGITAL RESOURCE */}
+      <ModalDialog visible={digitalModalOpen} title="Add Digital Library Resource" onClose={() => setDigitalModalOpen(false)}>
+        <View style={{ gap: SPACING.md }}>
+          <Input label="Title" value={digitalForm.title} onChangeText={(v) => setDigitalForm((p) => ({ ...p, title: v }))} />
+          <Input label="Author (Optional)" value={digitalForm.authorName} onChangeText={(v) => setDigitalForm((p) => ({ ...p, authorName: v }))} />
+          <Input label="Resource URL (PDF / E-Book / Link)" value={digitalForm.resourceUrl} onChangeText={(v) => setDigitalForm((p) => ({ ...p, resourceUrl: v }))} />
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: SPACING.sm }}>
+            <Button title="Cancel" variant="ghost" onPress={() => setDigitalModalOpen(false)} />
+            <Button title={submitting ? 'Saving...' : 'Save Resource'} onPress={handleAddDigital} disabled={submitting} />
           </View>
         </View>
       </ModalDialog>

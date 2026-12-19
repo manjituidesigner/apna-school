@@ -217,6 +217,8 @@ const AVAILABLE_PERMISSIONS = [
   { key: 'library.stock-audit.approve', label: 'Approve Stock Adjustments', group: 'Library' },
   { key: 'library.reports.view', label: 'View Library Reports', group: 'Library' },
   { key: 'library.reports.export', label: 'Export Library Reports', group: 'Library' },
+  { key: 'library.digital.view', label: 'View Digital Library Resources', group: 'Library' },
+  { key: 'library.digital.manage', label: 'Manage Digital Library Resources', group: 'Library' },
 
   // Transport Management (Prompt 24)
   { key: 'transport.dashboard.view', label: 'View Transport Dashboard', group: 'Transport' },

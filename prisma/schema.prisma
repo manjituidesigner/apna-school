@@ -2755,6 +2755,34 @@ model LibraryStockAuditItem {
   @@map("library_stock_audit_items")
 }
 
+model LibraryDigitalResource {
+  id             String   @id @default(uuid()) @db.Uuid
+  schoolId       String   @db.Uuid
+  title          String   @db.VarChar(255)
+  authorName     String?  @db.VarChar(160)
+  resourceType   String   @default("PDF") @db.VarChar(40)
+  description    String?
+  resourceUrl    String
+  accessScope    String   @default("ALL_MEMBERS") @db.VarChar(30)
+  isDownloadable Boolean  @default(false)
+  status         String   @default("ACTIVE") @db.VarChar(25)
+  createdBy      String?  @db.Uuid
+  createdAt      DateTime @default(now())
+
+  @@map("library_digital_resources")
+}
+
+model LibraryAccessLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  schoolId   String   @db.Uuid
+  resourceId String   @db.Uuid
+  userId     String   @db.Uuid
+  accessType String   @default("VIEW") @db.VarChar(25)
+  accessedAt DateTime @default(now())
+
+  @@map("library_access_logs")
+}
+
 // ==========================================
 // TRANSPORT MANAGEMENT SYSTEM (PROMPT 24)
 // ==========================================

@@ -2409,6 +2409,30 @@ CREATE TABLE IF NOT EXISTS library_stock_audit_items (
   UNIQUE (audit_id, copy_id)
 );
 
+CREATE TABLE IF NOT EXISTS library_digital_resources (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  title VARCHAR(255) NOT NULL,
+  author_name VARCHAR(160),
+  resource_type VARCHAR(40) NOT NULL DEFAULT 'PDF',
+  description TEXT,
+  resource_url TEXT NOT NULL,
+  access_scope VARCHAR(30) NOT NULL DEFAULT 'ALL_MEMBERS',
+  is_downloadable BOOLEAN NOT NULL DEFAULT FALSE,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS library_access_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  resource_id UUID NOT NULL REFERENCES library_digital_resources(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  access_type VARCHAR(25) NOT NULL DEFAULT 'VIEW',
+  accessed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ==========================================
 -- TRANSPORT MANAGEMENT SYSTEM (PROMPT 24)
 -- ==========================================

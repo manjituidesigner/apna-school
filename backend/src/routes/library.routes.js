@@ -1206,4 +1206,67 @@ router.post('/stock-audits/:id/approve', requirePermission('library.stock-audit.
   res.json({ audit: r.rows[0] });
 });
 
+// ==================== DIGITAL LIBRARY ====================
+
+router.get('/digital-resources', requirePermission('library.digital.view'), async (req, res) => {
+  await ensureDatabaseReady();
+  const r = await query(
+    `SELECT r.*, COUNT(l.id)::int AS access_count
+     FROM library_digital_resources r
+     LEFT JOIN library_access_logs l ON l.resource_id = r.id
+     WHERE r.school_id = $1 AND r.status = 'ACTIVE'
+     GROUP BY r.id
+     ORDER BY r.created_at DESC LIMIT 200`,
+    [req.user.school_id]
+  );
+  res.json({ resources: r.rows });
+});
+
+router.post('/digital-resources', requirePermission('library.digital.manage'), async (req, res) => {
+  await ensureDatabaseReady();
+  const schema = z.object({
+    title: z.string().min(2).max(255),
+    authorName: z.string().optional(),
+    resourceType: z.enum(['PDF', 'EBOOK', 'AUDIO', 'DOCUMENT', 'LINK']).default('PDF'),
+    description: z.string().optional(),
+    resourceUrl: z.string().min(4),
+    accessScope: z.enum(['ALL_MEMBERS', 'STUDENTS_ONLY', 'STAFF_ONLY']).default('ALL_MEMBERS'),
+    isDownloadable: z.boolean().default(false),
+  });
+  const d = schema.parse(req.body);
+  const r = await query(
+    `INSERT INTO library_digital_resources (
+       school_id, title, author_name, resource_type, description, resource_url, access_scope, is_downloadable, created_by
+     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+    [
+      req.user.school_id,
+      d.title.trim(),
+      d.authorName || null,
+      d.resourceType,
+      d.description || null,
+      d.resourceUrl.trim(),
+      d.accessScope,
+      d.isDownloadable,
+      req.user.id,
+    ]
+  );
+  res.status(201).json({ resource: r.rows[0] });
+});
+
+router.post('/digital-resources/:id/access', requirePermission('library.digital.view'), async (req, res) => {
+  await ensureDatabaseReady();
+  const resCheck = await query(
+    `SELECT * FROM library_digital_resources WHERE id = $1 AND school_id = $2 AND status = 'ACTIVE'`,
+    [req.params.id, req.user.school_id]
+  );
+  if (resCheck.rows.length === 0) return res.status(404).json({ message: 'Digital resource not found' });
+  const resource = resCheck.rows[0];
+  const accessType = req.body.accessType === 'DOWNLOAD' && resource.is_downloadable ? 'DOWNLOAD' : 'VIEW';
+  await query(
+    `INSERT INTO library_access_logs (school_id, resource_id, user_id, access_type) VALUES ($1,$2,$3,$4)`,
+    [req.user.school_id, resource.id, req.user.id, accessType]
+  );
+  res.json({ resourceUrl: resource.resource_url, accessType, isDownloadable: resource.is_downloadable });
+});
+
 module.exports = router;
