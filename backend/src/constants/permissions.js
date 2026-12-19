@@ -309,6 +309,31 @@ const AVAILABLE_PERMISSIONS = [
   { key: 'complaint.reports.export', label: 'Export Complaint Reports', group: 'Complaints' },
   { key: 'complaint.anonymous.manage', label: 'Manage Anonymous Complaints', group: 'Complaints' },
   { key: 'complaint.access-grant.manage', label: 'Manage Confidential Access Grants', group: 'Complaints' },
+
+  // Notifications & Communication (Prompt 27)
+  { key: 'notifications.view', label: 'View Notifications', group: 'Notifications' },
+  { key: 'notifications.create', label: 'Create Notification Drafts', group: 'Notifications' },
+  { key: 'notifications.send', label: 'Send Notifications', group: 'Notifications' },
+  { key: 'notifications.schedule', label: 'Schedule Notifications', group: 'Notifications' },
+  { key: 'notifications.cancel', label: 'Cancel Scheduled Notifications', group: 'Notifications' },
+  { key: 'notifications.manage', label: 'Manage Notifications', group: 'Notifications' },
+  { key: 'notifications.templates.view', label: 'View Notification Templates', group: 'Notifications' },
+  { key: 'notifications.templates.manage', label: 'Manage Notification Templates', group: 'Notifications' },
+  { key: 'notifications.categories.manage', label: 'Manage Notification Categories', group: 'Notifications' },
+  { key: 'notifications.recipients.manage', label: 'Manage Recipient Groups', group: 'Notifications' },
+  { key: 'notifications.deliveries.view', label: 'View Delivery Queue', group: 'Notifications' },
+  { key: 'notifications.deliveries.retry', label: 'Retry Failed Deliveries', group: 'Notifications' },
+  { key: 'notifications.providers.manage', label: 'Manage Channel Providers', group: 'Notifications' },
+  { key: 'notifications.preferences.manage', label: 'Manage Notification Preferences', group: 'Notifications' },
+  { key: 'notifications.automation.manage', label: 'Manage Notification Automation', group: 'Notifications' },
+  { key: 'notifications.acknowledgements.view', label: 'View Read & Acknowledgements', group: 'Notifications' },
+  { key: 'notifications.reports.view', label: 'View Notification Analytics', group: 'Notifications' },
+  { key: 'notifications.reports.export', label: 'Export Notification Reports', group: 'Notifications' },
+  { key: 'announcements.view', label: 'View Announcements', group: 'Notifications' },
+  { key: 'announcements.create', label: 'Create Announcements', group: 'Notifications' },
+  { key: 'announcements.publish', label: 'Publish Announcements', group: 'Notifications' },
+  { key: 'announcements.approve', label: 'Approve Announcements', group: 'Notifications' },
+  { key: 'announcements.manage', label: 'Manage Announcements', group: 'Notifications' },
 ];
 
 const SYSTEM_ROLE_SLUGS = {

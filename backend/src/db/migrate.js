@@ -3111,6 +3111,127 @@ CREATE TABLE IF NOT EXISTS complaint_feedback (
   comments TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ==========================================
+-- NOTIFICATIONS & COMMUNICATION (PROMPT 27)
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS notification_categories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  description TEXT,
+  default_priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+  allowed_channels JSONB NOT NULL DEFAULT '["IN_APP","PUSH","EMAIL"]'::jsonb,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS notification_templates (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(150) NOT NULL,
+  category_id UUID REFERENCES notification_categories(id) ON DELETE SET NULL,
+  channel VARCHAR(25) NOT NULL DEFAULT 'IN_APP',
+  language VARCHAR(10) NOT NULL DEFAULT 'en',
+  subject VARCHAR(255),
+  body TEXT NOT NULL,
+  variables JSONB NOT NULL DEFAULT '[]'::jsonb,
+  version INT NOT NULL DEFAULT 1,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name, channel, language)
+);
+
+CREATE TABLE IF NOT EXISTS notification_announcements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  title VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL,
+  category_id UUID REFERENCES notification_categories(id) ON DELETE SET NULL,
+  priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+  target_audience VARCHAR(40) NOT NULL DEFAULT 'ENTIRE_SCHOOL',
+  channels JSONB NOT NULL DEFAULT '["IN_APP"]'::jsonb,
+  status VARCHAR(25) NOT NULL DEFAULT 'DRAFT',
+  approval_status VARCHAR(25) NOT NULL DEFAULT 'APPROVED',
+  scheduled_at TIMESTAMPTZ,
+  published_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
+  author_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS notification_campaigns (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  title VARCHAR(255) NOT NULL,
+  message TEXT NOT NULL,
+  category_id UUID REFERENCES notification_categories(id) ON DELETE SET NULL,
+  priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+  target_audience VARCHAR(40) NOT NULL DEFAULT 'ENTIRE_SCHOOL',
+  channels JSONB NOT NULL DEFAULT '["IN_APP"]'::jsonb,
+  status VARCHAR(25) NOT NULL DEFAULT 'DRAFT',
+  scheduled_at TIMESTAMPTZ,
+  requires_acknowledgement BOOLEAN NOT NULL DEFAULT FALSE,
+  is_sensitive BOOLEAN NOT NULL DEFAULT FALSE,
+  total_recipients INT NOT NULL DEFAULT 0,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS notification_deliveries (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  campaign_id UUID REFERENCES notification_campaigns(id) ON DELETE SET NULL,
+  announcement_id UUID REFERENCES notification_announcements(id) ON DELETE SET NULL,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title VARCHAR(255) NOT NULL,
+  body TEXT NOT NULL,
+  channel VARCHAR(25) NOT NULL DEFAULT 'IN_APP',
+  priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+  status VARCHAR(25) NOT NULL DEFAULT 'QUEUED',
+  provider_ref VARCHAR(160),
+  error_message TEXT,
+  retry_count INT NOT NULL DEFAULT 0,
+  idempotency_key VARCHAR(160),
+  read_at TIMESTAMPTZ,
+  acknowledged_at TIMESTAMPTZ,
+  archived_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (idempotency_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_notif_deliv_user ON notification_deliveries(school_id, user_id, channel, read_at, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notif_deliv_status ON notification_deliveries(school_id, status, channel);
+
+CREATE TABLE IF NOT EXISTS notification_preferences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  in_app_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  push_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  sms_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  preferred_language VARCHAR(10) NOT NULL DEFAULT 'en',
+  quiet_hours_start VARCHAR(10),
+  quiet_hours_end VARCHAR(10),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS notification_devices (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  platform VARCHAR(20) NOT NULL DEFAULT 'ANDROID',
+  push_token VARCHAR(255) NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id, push_token)
+);
 `;
 
 async function migrate() {

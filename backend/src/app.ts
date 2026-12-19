@@ -45,6 +45,7 @@ const parentCanteenRoutes = require('./routes/parentCanteen.routes');
 const complaintsRoutes = require('./routes/complaints.routes');
 const publicComplaintsRoutes = require('./routes/publicComplaints.routes');
 const parentComplaintsRoutes = require('./routes/parentComplaints.routes');
+const { userNotificationsRouter, schoolNotificationsRouter } = require('./routes/notifications.routes');
 
 const app = express();
 
@@ -130,6 +131,8 @@ v1Router.use('/parent/canteen', parentCanteenRoutes);
 v1Router.use('/school/complaints', complaintsRoutes);
 v1Router.use('/public/complaints', publicComplaintsRoutes);
 v1Router.use('/parent/complaints', parentComplaintsRoutes);
+v1Router.use('/notifications', userNotificationsRouter);
+v1Router.use('/school/notifications', schoolNotificationsRouter);
 v1Router.use('/employee', employeeWorkspaceRoutes);
 v1Router.use('/school', employeesRoutes);
 v1Router.use('/school', classesRoutes);
@@ -170,6 +173,8 @@ app.use('/api/parent/canteen', parentCanteenRoutes);
 app.use('/api/school/complaints', complaintsRoutes);
 app.use('/api/public/complaints', publicComplaintsRoutes);
 app.use('/api/parent/complaints', parentComplaintsRoutes);
+app.use('/api/notifications', userNotificationsRouter);
+app.use('/api/school/notifications', schoolNotificationsRouter);
 app.use('/api/employee', employeeWorkspaceRoutes);
 app.use('/api/school', employeesRoutes);
 app.use('/api/school', classesRoutes);

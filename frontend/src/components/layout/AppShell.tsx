@@ -301,6 +301,12 @@ export function AppShell({
           visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('complaint.view')),
         },
         {
+          key: 'notifications',
+          label: 'Notifications',
+          icon: (c, s) => <Bell size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('notifications.view')),
+        },
+        {
           key: 'reports',
           label: 'Reports',
           icon: (c, s) => <FileBarChart size={s} color={c} strokeWidth={1.9} />,

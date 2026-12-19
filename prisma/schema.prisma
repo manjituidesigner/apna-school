@@ -3544,3 +3544,136 @@ model ComplaintFeedback {
 
   @@map("complaint_feedback")
 }
+
+// ==========================================
+// NOTIFICATIONS & COMMUNICATION (PROMPT 27)
+// ==========================================
+
+model NotificationCategory {
+  id              String   @id @default(uuid()) @db.Uuid
+  schoolId        String   @db.Uuid
+  name            String   @db.VarChar(120)
+  description     String?
+  defaultPriority String   @default("NORMAL") @db.VarChar(20)
+  allowedChannels Json     @default("[\"IN_APP\",\"PUSH\",\"EMAIL\"]")
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  @@unique([schoolId, name])
+  @@map("notification_categories")
+}
+
+model NotificationTemplate {
+  id         String   @id @default(uuid()) @db.Uuid
+  schoolId   String   @db.Uuid
+  name       String   @db.VarChar(150)
+  categoryId String?  @db.Uuid
+  channel    String   @default("IN_APP") @db.VarChar(25)
+  language   String   @default("en") @db.VarChar(10)
+  subject    String?  @db.VarChar(255)
+  body       String
+  variables  Json     @default("[]")
+  version    Int      @default(1)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  @@unique([schoolId, name, channel, language])
+  @@map("notification_templates")
+}
+
+model NotificationAnnouncement {
+  id             String    @id @default(uuid()) @db.Uuid
+  schoolId       String    @db.Uuid
+  title          String    @db.VarChar(255)
+  description    String
+  categoryId     String?   @db.Uuid
+  priority       String    @default("NORMAL") @db.VarChar(20)
+  targetAudience String    @default("ENTIRE_SCHOOL") @db.VarChar(40)
+  channels       Json      @default("[\"IN_APP\"]")
+  status         String    @default("DRAFT") @db.VarChar(25)
+  approvalStatus String    @default("APPROVED") @db.VarChar(25)
+  scheduledAt    DateTime?
+  publishedAt    DateTime?
+  expiresAt      DateTime?
+  authorUserId   String?   @db.Uuid
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("notification_announcements")
+}
+
+model NotificationCampaign {
+  id                      String    @id @default(uuid()) @db.Uuid
+  schoolId                String    @db.Uuid
+  title                   String    @db.VarChar(255)
+  message                 String
+  categoryId              String?   @db.Uuid
+  priority                String    @default("NORMAL") @db.VarChar(20)
+  targetAudience          String    @default("ENTIRE_SCHOOL") @db.VarChar(40)
+  channels                Json      @default("[\"IN_APP\"]")
+  status                  String    @default("DRAFT") @db.VarChar(25)
+  scheduledAt             DateTime?
+  requiresAcknowledgement Boolean   @default(false)
+  isSensitive             Boolean   @default(false)
+  totalRecipients         Int       @default(0)
+  createdBy               String?   @db.Uuid
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@map("notification_campaigns")
+}
+
+model NotificationDelivery {
+  id             String    @id @default(uuid()) @db.Uuid
+  schoolId       String    @db.Uuid
+  campaignId     String?   @db.Uuid
+  announcementId String?   @db.Uuid
+  userId         String    @db.Uuid
+  title          String    @db.VarChar(255)
+  body           String
+  channel        String    @default("IN_APP") @db.VarChar(25)
+  priority       String    @default("NORMAL") @db.VarChar(20)
+  status         String    @default("QUEUED") @db.VarChar(25)
+  providerRef    String?   @db.VarChar(160)
+  errorMessage   String?
+  retryCount     Int       @default(0)
+  idempotencyKey String?   @unique @db.VarChar(160)
+  readAt         DateTime?
+  acknowledgedAt DateTime?
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([schoolId, userId, channel, readAt, createdAt(sort: Desc)])
+  @@index([schoolId, status, channel])
+  @@map("notification_deliveries")
+}
+
+model NotificationPreference {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  userId            String   @db.Uuid
+  inAppEnabled      Boolean  @default(true)
+  pushEnabled       Boolean  @default(true)
+  emailEnabled      Boolean  @default(true)
+  smsEnabled        Boolean  @default(true)
+  preferredLanguage String   @default("en") @db.VarChar(10)
+  quietHoursStart   String?  @db.VarChar(10)
+  quietHoursEnd     String?  @db.VarChar(10)
+  updatedAt         DateTime @updatedAt
+
+  @@unique([schoolId, userId])
+  @@map("notification_preferences")
+}
+
+model NotificationDevice {
+  id         String   @id @default(uuid()) @db.Uuid
+  schoolId   String   @db.Uuid
+  userId     String   @db.Uuid
+  platform   String   @default("ANDROID") @db.VarChar(20)
+  pushToken  String   @db.VarChar(255)
+  isActive   Boolean  @default(true)
+  lastSeenAt DateTime @default(now())
+
+  @@unique([userId, pushToken])
+  @@map("notification_devices")
+}

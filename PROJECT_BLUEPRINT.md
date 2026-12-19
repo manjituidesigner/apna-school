@@ -301,3 +301,14 @@ Every school has:
 - **Frontend (`frontend/src/screens/ComplaintsScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
   - Responsive Complaints & Grievance workspace with 8 real KPI cards, SLA compliance metrics, Overview, Complaint Directory, Case Details (with separate Reporter Messages & Internal Notes), Categories & SLA, Anonymous Tracker, and CSV Export.
 - **Current Phase:** **Phase 4 — Complaints & Grievance Management System** Complete & Synced. Ready for **NEXT**.
+
+### 32. Notifications & Communication Management System (Prompt 27)
+- **Database Schema & Migrations (`backend/src/db/migrate.js`, `prisma/schema.prisma`, `backend/src/db/bootstrap.js`):**
+  - Added 7 normalized multi-tenant notification tables: `notification_categories`, `notification_templates`, `notification_announcements`, `notification_campaigns`, `notification_deliveries` (with unique `idempotency_key`), `notification_preferences`, `notification_devices`.
+- **Notification Engine (`backend/src/utils/notificationsEngine.js`):**
+  - HTML-safe template rendering (`renderTemplate`), multilingual fallback (`en`/`hi`/`pa`), recipient deduplication, quiet-hours enforcement (bypassed only for critical alerts), exponential retry backoff, timing-safe HMAC webhook verification, sensitive lock-screen preview redaction, and channel adapter dispatch (`IN_APP`, `PUSH`, `EMAIL`, `SMS`).
+- **APIs & RBAC (`backend/src/routes/notifications.routes.js`, `backend/src/constants/permissions.js`):**
+  - 23 granular `notifications.*` and `announcements.*` RBAC permissions, User Notification Center API (`/api/v1/notifications/*`) for inbox, unread count, read/unread/archive/acknowledge, preferences, and device registration; plus School Admin Communication API (`/api/v1/school/notifications/*`) for dashboard KPIs, categories, multilingual templates, announcements, campaigns, and delivery retries.
+- **Frontend (`frontend/src/screens/NotificationsScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
+  - Responsive Notifications & Communication workspace with 8 real KPI cards, Inbox, Channel Analytics, Campaign Composer, Announcements, Multilingual Templates, Delivery Queue with Retry, User Preferences, and CSV Export.
+- **Current Phase:** **Phase 4 — Notifications & Communication Management System** Complete & Synced. Ready for **NEXT**.
