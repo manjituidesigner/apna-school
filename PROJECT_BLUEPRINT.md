@@ -246,3 +246,14 @@ Every school has:
   3. Built `backend/src/utils/examinationEngine.js` (configurable grade boundaries, Competition/Dense/None ranking, server-side result calculation with exempted/absent/passing rules) and `backend/src/routes/examinations.routes.js` (`/api/v1/school/examinations/*`).
   4. Built `ExaminationsScreen.tsx`, added `results` tab to `StudentsScreen.tsx` Student Profile (published results only), and wired `exams` into `AppShell.tsx` & `App.tsx`.
 - **Current Phase:** **Phase 4 — Examination & Assessment Management** Complete & Synced. Ready for **NEXT**.
+
+### 27. Fees & Accounts Management System (Prompt 22)
+- **Database Schema & Migrations (`backend/src/db/migrate.js`, `prisma/schema.prisma`, `backend/src/db/bootstrap.js`):**
+  - Added 16 multi-tenant fee tables: `fee_heads`, `late_fee_rules`, `fee_structures`, `fee_structure_items`, `student_fee_assignments`, `fee_sequences`, `fee_invoices`, `fee_invoice_items`, `cashier_sessions`, `fee_payment_transactions`, `fee_payment_allocations`, `fee_discounts`, `student_fee_concessions`, `fee_refunds`, `student_fee_ledger`, `fee_reminder_logs` (preserving legacy `fee_payments` sync for dashboard compatibility).
+- **Integer-Paise Financial Engine (`backend/src/utils/feesEngine.js`):**
+  - Strict integer-paise money arithmetic (`toPaise`, `fromPaise`), discount/concession calculators, grace-day & capped late-fee calculation, FIFO/targeted atomic payment allocation with overpayment credit, sequential receipt/invoice/refund number generation, and HMAC gateway signature verification.
+- **APIs & RBAC (`backend/src/routes/fees.routes.js`, `backend/src/routes/parentFees.routes.js`, `backend/src/constants/permissions.js`):**
+  - 28 granular `fees.*` RBAC permissions, School Fees API (`/api/v1/school/fees/*`) covering dashboard KPIs, heads, structures, bulk student assignment & invoicing, atomic payment collection with idempotency, student ledger, concession/refund request & approval workflows, and cashier shift open/close reconciliation; plus Parent Fee Summary API (`/api/v1/parent/fees/children/:studentId/summary`) verified against `student_guardians`.
+- **Frontend (`frontend/src/screens/FeesScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
+  - Responsive Fees & Accounts workspace with 8 real KPI cards, Overview, Heads & Structures, Invoices & Ledger, Collect & Receipts, Concessions & Refunds, Cashier Counter, and CSV export.
+- **Current Phase:** **Phase 4 — Fees & Accounts Management** Complete & Synced. Ready for **NEXT**.

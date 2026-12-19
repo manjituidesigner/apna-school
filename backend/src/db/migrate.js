@@ -1863,6 +1863,245 @@ CREATE TABLE IF NOT EXISTS report_card_templates (
   is_default BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ==================== PROMPT 22: FEES & ACCOUNTS MANAGEMENT ====================
+
+CREATE TABLE IF NOT EXISTS fee_heads (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  code VARCHAR(40) NOT NULL,
+  description TEXT,
+  category VARCHAR(40) NOT NULL DEFAULT 'ACADEMIC',
+  is_mandatory BOOLEAN NOT NULL DEFAULT TRUE,
+  is_recurring BOOLEAN NOT NULL DEFAULT TRUE,
+  is_refundable BOOLEAN NOT NULL DEFAULT FALSE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS late_fee_rules (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  calc_type VARCHAR(25) NOT NULL DEFAULT 'FIXED' CHECK (calc_type IN ('FIXED', 'PERCENTAGE', 'PER_DAY', 'PER_WEEK')),
+  amount_or_rate NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  grace_days INT NOT NULL DEFAULT 5,
+  max_late_fee NUMERIC(10, 2) DEFAULT 1000,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS fee_structures (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  academic_session_id UUID NOT NULL REFERENCES academic_sessions(id) ON DELETE RESTRICT,
+  class_id UUID REFERENCES classes(id) ON DELETE SET NULL,
+  name VARCHAR(160) NOT NULL,
+  frequency VARCHAR(25) NOT NULL DEFAULT 'ANNUAL' CHECK (frequency IN ('ONE_TIME', 'MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'ANNUAL')),
+  installment_count INT NOT NULL DEFAULT 1,
+  due_day INT NOT NULL DEFAULT 10,
+  late_fee_rule_id UUID REFERENCES late_fee_rules(id) ON DELETE SET NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS fee_structure_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  structure_id UUID NOT NULL REFERENCES fee_structures(id) ON DELETE CASCADE,
+  fee_head_id UUID NOT NULL REFERENCES fee_heads(id) ON DELETE RESTRICT,
+  amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  is_optional BOOLEAN NOT NULL DEFAULT FALSE,
+  UNIQUE (structure_id, fee_head_id)
+);
+
+CREATE TABLE IF NOT EXISTS student_fee_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+  academic_session_id UUID NOT NULL REFERENCES academic_sessions(id) ON DELETE RESTRICT,
+  fee_structure_id UUID NOT NULL REFERENCES fee_structures(id) ON DELETE RESTRICT,
+  class_id UUID REFERENCES classes(id) ON DELETE SET NULL,
+  gross_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  discount_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  concession_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  net_payable NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'SETTLED', 'CANCELLED')),
+  assigned_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, student_id, academic_session_id, fee_structure_id)
+);
+
+CREATE TABLE IF NOT EXISTS fee_sequences (
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  seq_type VARCHAR(20) NOT NULL CHECK (seq_type IN ('INVOICE', 'RECEIPT')),
+  year_num INT NOT NULL,
+  last_seq INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (school_id, seq_type, year_num)
+);
+
+CREATE TABLE IF NOT EXISTS fee_invoices (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  assignment_id UUID REFERENCES student_fee_assignments(id) ON DELETE SET NULL,
+  invoice_number VARCHAR(40) NOT NULL,
+  issue_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  due_date DATE NOT NULL,
+  subtotal NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  discount_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  concession_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  late_fee_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  paid_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  balance_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+  status VARCHAR(25) NOT NULL DEFAULT 'ISSUED'
+    CHECK (status IN ('DRAFT', 'ISSUED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE', 'CANCELLED', 'REFUNDED')),
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, invoice_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_fee_invoices_lookup ON fee_invoices(school_id, student_id, status);
+
+CREATE TABLE IF NOT EXISTS fee_invoice_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  invoice_id UUID NOT NULL REFERENCES fee_invoices(id) ON DELETE CASCADE,
+  fee_head_id UUID REFERENCES fee_heads(id) ON DELETE SET NULL,
+  description VARCHAR(180) NOT NULL,
+  amount NUMERIC(12, 2) NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS cashier_sessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  cashier_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  cashier_name VARCHAR(150),
+  opening_cash NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  cash_collected NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  cash_refunds NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  expected_cash NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  actual_cash NUMERIC(12, 2),
+  difference NUMERIC(12, 2),
+  status VARCHAR(20) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'CLOSED')),
+  opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  closed_at TIMESTAMPTZ,
+  reopen_reason TEXT
+);
+
+CREATE TABLE IF NOT EXISTS fee_payment_transactions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+  cashier_session_id UUID REFERENCES cashier_sessions(id) ON DELETE SET NULL,
+  receipt_number VARCHAR(40) NOT NULL,
+  idempotency_key VARCHAR(120),
+  amount NUMERIC(12, 2) NOT NULL,
+  unallocated_credit NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  currency VARCHAR(10) NOT NULL DEFAULT 'INR',
+  payment_mode VARCHAR(30) NOT NULL DEFAULT 'CASH'
+    CHECK (payment_mode IN ('CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE', 'DEBIT_CARD', 'CREDIT_CARD', 'NET_BANKING', 'ONLINE_GATEWAY')),
+  reference_no VARCHAR(120),
+  gateway_order_id VARCHAR(120),
+  status VARCHAR(25) NOT NULL DEFAULT 'SUCCESS'
+    CHECK (status IN ('PENDING', 'SUCCESS', 'FAILED', 'REVERSED', 'REFUNDED')),
+  remarks TEXT,
+  collected_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  collected_by_name VARCHAR(150),
+  paid_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, receipt_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_fee_pay_txns_school ON fee_payment_transactions(school_id, paid_at DESC);
+
+CREATE TABLE IF NOT EXISTS fee_payment_allocations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  payment_id UUID NOT NULL REFERENCES fee_payment_transactions(id) ON DELETE RESTRICT,
+  invoice_id UUID NOT NULL REFERENCES fee_invoices(id) ON DELETE RESTRICT,
+  allocated_amount NUMERIC(12, 2) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS fee_discounts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(150) NOT NULL,
+  category VARCHAR(40) NOT NULL DEFAULT 'CUSTOM',
+  discount_type VARCHAR(20) NOT NULL DEFAULT 'PERCENTAGE' CHECK (discount_type IN ('FIXED', 'PERCENTAGE')),
+  discount_value NUMERIC(10, 2) NOT NULL DEFAULT 0,
+  max_limit NUMERIC(10, 2),
+  requires_approval BOOLEAN NOT NULL DEFAULT TRUE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS student_fee_concessions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+  discount_id UUID REFERENCES fee_discounts(id) ON DELETE SET NULL,
+  assignment_id UUID REFERENCES student_fee_assignments(id) ON DELETE SET NULL,
+  amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  reason TEXT NOT NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+  requested_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  decided_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS fee_refunds (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  payment_id UUID NOT NULL REFERENCES fee_payment_transactions(id) ON DELETE RESTRICT,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+  amount NUMERIC(12, 2) NOT NULL,
+  reason VARCHAR(60) NOT NULL,
+  notes TEXT,
+  status VARCHAR(25) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'PROCESSED', 'REJECTED')),
+  requested_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  processed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS student_fee_ledger (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE RESTRICT,
+  txn_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  txn_type VARCHAR(40) NOT NULL,
+  reference_no VARCHAR(80),
+  description TEXT NOT NULL,
+  debit NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  credit NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  balance_after NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  created_by_name VARCHAR(150),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_fee_ledger_student ON student_fee_ledger(school_id, student_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS fee_reminder_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  invoice_id UUID NOT NULL REFERENCES fee_invoices(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  guardian_id UUID NOT NULL REFERENCES guardians(id) ON DELETE CASCADE,
+  event_type VARCHAR(40) NOT NULL,
+  channel VARCHAR(20) NOT NULL DEFAULT 'SMS',
+  status VARCHAR(25) NOT NULL DEFAULT 'QUEUED',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (invoice_id, guardian_id, event_type)
+);
 `;
 
 async function migrate() {

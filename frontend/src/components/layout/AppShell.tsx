@@ -262,7 +262,7 @@ export function AppShell({
           key: 'fees',
           label: 'Fees & Accounts',
           icon: (c, s) => <CreditCard size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('fees:read')),
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('fees:read') || hasPermission('fees.dashboard.view')),
         },
         {
           key: 'library',
