@@ -312,3 +312,14 @@ Every school has:
 - **Frontend (`frontend/src/screens/NotificationsScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
   - Responsive Notifications & Communication workspace with 8 real KPI cards, Inbox, Channel Analytics, Campaign Composer, Announcements, Multilingual Templates, Delivery Queue with Retry, User Preferences, and CSV Export.
 - **Current Phase:** **Phase 4 — Notifications & Communication Management System** Complete & Synced. Ready for **NEXT**.
+
+### 33. HR, Payroll & Leave Management System (Prompt 29)
+- **Database Schema & Migrations (`backend/src/db/migrate.js`, `prisma/schema.prisma`, `backend/src/db/bootstrap.js`):**
+  - Added 11 normalized multi-tenant HR/Payroll/Leave tables reusing `employees`: `hr_employee_extensions` (masked bank details, PAN, UAN, ESI), `hr_employee_attendance`, `hr_leave_types`, `hr_leave_balance_ledger`, `hr_leave_applications`, `hr_salary_structures`, `hr_employee_salary_assignments`, `hr_payroll_runs`, `hr_payroll_records`, `hr_loans_advances`, `hr_employee_exits`.
+- **HR & Payroll Engine (`backend/src/utils/hrEngine.js`):**
+  - Integer-paise salary/deduction/net-pay calculations (`calculateMonthlyPayrollPaise`), holiday-aware leave day calculation, overlapping leave prevention, self-approval restrictions for both leave and payroll, finalized payroll immutability, and bank account masking.
+- **APIs & RBAC (`backend/src/routes/hr.routes.js`, `backend/src/constants/permissions.js`):**
+  - 37 granular `hr.*` RBAC permissions, School HR/Payroll/Leave API (`/api/v1/school/hr/*`) covering dashboard KPIs, employee HR extensions, staff attendance, leave types & ledger-backed approvals, salary structures, monthly payroll runs (Process -> Approve -> Finalize -> Record Pay), loans/advances, and employee exits.
+- **Frontend (`frontend/src/screens/HrPayrollScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
+  - Responsive HR, Payroll & Leave workspace wired to both **HR & Payroll** and **Leave Management** navigation items with 8 real KPI cards, Staff Attendance, Leave Management, Salary & Payroll Runs + Payslip viewer, Loans/Exits & CSV Exports.
+- **Current Phase:** **Phase 4 — HR, Payroll & Leave Management System** Complete & Synced. Ready for **NEXT**.

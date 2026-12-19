@@ -71,6 +71,8 @@ async function ensureDatabaseReady() {
       await query(`SELECT 1 FROM complaint_categories LIMIT 1`);
       await query(`SELECT 1 FROM notification_campaigns LIMIT 1`);
       await query(`SELECT 1 FROM notification_deliveries LIMIT 1`);
+      await query(`SELECT 1 FROM hr_leave_applications LIMIT 1`);
+      await query(`SELECT 1 FROM hr_payroll_runs LIMIT 1`);
       const roleCheck = await query(`SELECT COUNT(*)::int AS cnt FROM roles`);
       if (roleCheck.rows[0].cnt === 0) {
         await seed();

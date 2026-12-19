@@ -3705,3 +3705,191 @@ model NotificationDevice {
   @@unique([userId, pushToken])
   @@map("notification_devices")
 }
+
+// ==========================================
+// HR, PAYROLL & LEAVE MANAGEMENT (PROMPT 29)
+// ==========================================
+
+model HrEmployeeExtension {
+  id                String    @id @default(uuid()) @db.Uuid
+  schoolId          String    @db.Uuid
+  employeeId        String    @unique @db.Uuid
+  bankName          String?   @db.VarChar(120)
+  bankAccountMasked String?   @db.VarChar(40)
+  bankIfsc          String?   @db.VarChar(20)
+  panNumber         String?   @db.VarChar(20)
+  uanNumber         String?   @db.VarChar(30)
+  esiNumber         String?   @db.VarChar(30)
+  probationEndDate  DateTime? @db.Date
+  noticePeriodDays  Int       @default(30)
+  workLocation      String?   @db.VarChar(120)
+  updatedAt         DateTime  @updatedAt
+
+  @@map("hr_employee_extensions")
+}
+
+model HrEmployeeAttendance {
+  id               String    @id @default(uuid()) @db.Uuid
+  schoolId         String    @db.Uuid
+  employeeId       String    @db.Uuid
+  attendanceDate   DateTime  @default(now()) @db.Date
+  status           String    @default("PRESENT") @db.VarChar(25)
+  checkInAt        DateTime?
+  checkOutAt       DateTime?
+  correctionStatus String?   @db.VarChar(25)
+  correctionReason String?
+  markedBy         String?   @db.Uuid
+  createdAt        DateTime  @default(now())
+
+  @@unique([schoolId, employeeId, attendanceDate])
+  @@map("hr_employee_attendance")
+}
+
+model HrLeaveType {
+  id                 String  @id @default(uuid()) @db.Uuid
+  schoolId           String  @db.Uuid
+  code               String  @db.VarChar(30)
+  name               String  @db.VarChar(120)
+  isPaid             Boolean @default(true)
+  annualEntitlement  Decimal @default(12) @db.Decimal(6, 2)
+  maxConsecutiveDays Int?
+  allowHalfDay       Boolean @default(true)
+  isActive           Boolean @default(true)
+
+  @@unique([schoolId, code])
+  @@map("hr_leave_types")
+}
+
+model HrLeaveBalanceLedger {
+  id            String   @id @default(uuid()) @db.Uuid
+  schoolId      String   @db.Uuid
+  employeeId    String   @db.Uuid
+  leaveTypeId   String   @db.Uuid
+  entryType     String   @db.VarChar(25)
+  daysDelta     Decimal  @db.Decimal(6, 2)
+  balanceAfter  Decimal  @db.Decimal(6, 2)
+  referenceNote String?
+  createdBy     String?  @db.Uuid
+  createdAt     DateTime @default(now())
+
+  @@map("hr_leave_balance_ledger")
+}
+
+model HrLeaveApplication {
+  id             String    @id @default(uuid()) @db.Uuid
+  schoolId       String    @db.Uuid
+  employeeId     String    @db.Uuid
+  leaveTypeId    String    @db.Uuid
+  startDate      DateTime  @db.Date
+  endDate        DateTime  @db.Date
+  totalDays      Decimal   @db.Decimal(6, 2)
+  isHalfDay      Boolean   @default(false)
+  reason         String
+  status         String    @default("PENDING") @db.VarChar(25)
+  approverUserId String?   @db.Uuid
+  decisionReason String?
+  decidedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@map("hr_leave_applications")
+}
+
+model HrSalaryStructure {
+  id           String   @id @default(uuid()) @db.Uuid
+  schoolId     String   @db.Uuid
+  name         String   @db.VarChar(150)
+  basicPay     Decimal  @default(0) @db.Decimal(12, 2)
+  hra          Decimal  @default(0) @db.Decimal(12, 2)
+  da           Decimal  @default(0) @db.Decimal(12, 2)
+  allowances   Decimal  @default(0) @db.Decimal(12, 2)
+  pfDeduction  Decimal  @default(0) @db.Decimal(12, 2)
+  esiDeduction Decimal  @default(0) @db.Decimal(12, 2)
+  ptDeduction  Decimal  @default(0) @db.Decimal(12, 2)
+  tdsDeduction Decimal  @default(0) @db.Decimal(12, 2)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  @@map("hr_salary_structures")
+}
+
+model HrEmployeeSalaryAssignment {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  employeeId        String   @db.Uuid
+  salaryStructureId String   @db.Uuid
+  effectiveFrom     DateTime @default(now()) @db.Date
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+
+  @@map("hr_employee_salary_assignments")
+}
+
+model HrPayrollRun {
+  id              String    @id @default(uuid()) @db.Uuid
+  schoolId        String    @db.Uuid
+  periodMonth     String    @db.VarChar(7)
+  workingDays     Int       @default(26)
+  status          String    @default("DRAFT") @db.VarChar(25)
+  totalGross      Decimal   @default(0) @db.Decimal(14, 2)
+  totalDeductions Decimal   @default(0) @db.Decimal(14, 2)
+  totalNet        Decimal   @default(0) @db.Decimal(14, 2)
+  createdBy       String?   @db.Uuid
+  approvedBy      String?   @db.Uuid
+  finalizedAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@unique([schoolId, periodMonth])
+  @@map("hr_payroll_runs")
+}
+
+model HrPayrollRecord {
+  id                  String    @id @default(uuid()) @db.Uuid
+  schoolId            String    @db.Uuid
+  payrollRunId        String    @db.Uuid
+  employeeId          String    @db.Uuid
+  workingDays         Int       @default(26)
+  paidDays            Decimal   @default(26) @db.Decimal(6, 2)
+  unpaidLeaveDays     Decimal   @default(0) @db.Decimal(6, 2)
+  grossSalary         Decimal   @default(0) @db.Decimal(12, 2)
+  totalDeductions     Decimal   @default(0) @db.Decimal(12, 2)
+  netPayable          Decimal   @default(0) @db.Decimal(12, 2)
+  paymentStatus       String    @default("PENDING") @db.VarChar(25)
+  paymentMode         String?   @db.VarChar(30)
+  paymentRef          String?   @db.VarChar(100)
+  paidAt              DateTime?
+  calculationSnapshot Json      @default("{}")
+
+  @@unique([payrollRunId, employeeId])
+  @@map("hr_payroll_records")
+}
+
+model HrLoanAdvance {
+  id                 String   @id @default(uuid()) @db.Uuid
+  schoolId           String   @db.Uuid
+  employeeId         String   @db.Uuid
+  recordType         String   @default("ADVANCE") @db.VarChar(20)
+  principalAmount    Decimal  @db.Decimal(12, 2)
+  monthlyDeduction   Decimal  @default(0) @db.Decimal(12, 2)
+  outstandingBalance Decimal  @db.Decimal(12, 2)
+  reason             String?
+  status             String   @default("ACTIVE") @db.VarChar(25)
+  createdAt          DateTime @default(now())
+
+  @@map("hr_loans_advances")
+}
+
+model HrEmployeeExit {
+  id               String    @id @default(uuid()) @db.Uuid
+  schoolId         String    @db.Uuid
+  employeeId       String    @db.Uuid
+  resignationDate  DateTime  @default(now()) @db.Date
+  lastWorkingDay   DateTime? @db.Date
+  noticePeriodDays Int       @default(30)
+  settlementAmount Decimal   @default(0) @db.Decimal(12, 2)
+  remarks          String?
+  status           String    @default("SUBMITTED") @db.VarChar(25)
+  approvedBy       String?   @db.Uuid
+  createdAt        DateTime  @default(now())
+
+  @@map("hr_employee_exits")
+}

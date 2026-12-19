@@ -286,7 +286,13 @@ export function AppShell({
           key: 'leaves',
           label: 'Leave Management',
           icon: (c, s) => <CalendarCheck size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && isSchoolAdmin,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('hr.leave.view')),
+        },
+        {
+          key: 'hr',
+          label: 'HR & Payroll',
+          icon: (c, s) => <UserCheck size={s} color={c} strokeWidth={1.9} />,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('hr.dashboard.view') || hasPermission('hr.payroll.view')),
         },
         {
           key: 'events',

@@ -3256,6 +3256,172 @@ CREATE TABLE IF NOT EXISTS notification_devices (
   last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (user_id, push_token)
 );
+
+-- ==========================================
+-- HR, PAYROLL & LEAVE MANAGEMENT (PROMPT 29)
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS hr_employee_extensions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL UNIQUE REFERENCES employees(id) ON DELETE CASCADE,
+  bank_name VARCHAR(120),
+  bank_account_masked VARCHAR(40),
+  bank_ifsc VARCHAR(20),
+  pan_number VARCHAR(20),
+  uan_number VARCHAR(30),
+  esi_number VARCHAR(30),
+  probation_end_date DATE,
+  notice_period_days INT NOT NULL DEFAULT 30,
+  work_location VARCHAR(120),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS hr_employee_attendance (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  attendance_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  status VARCHAR(25) NOT NULL DEFAULT 'PRESENT',
+  check_in_at TIMESTAMPTZ,
+  check_out_at TIMESTAMPTZ,
+  correction_status VARCHAR(25),
+  correction_reason TEXT,
+  marked_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, employee_id, attendance_date)
+);
+
+CREATE TABLE IF NOT EXISTS hr_leave_types (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  code VARCHAR(30) NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  is_paid BOOLEAN NOT NULL DEFAULT TRUE,
+  annual_entitlement NUMERIC(6, 2) NOT NULL DEFAULT 12,
+  max_consecutive_days INT,
+  allow_half_day BOOLEAN NOT NULL DEFAULT TRUE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  UNIQUE (school_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS hr_leave_balance_ledger (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  leave_type_id UUID NOT NULL REFERENCES hr_leave_types(id) ON DELETE RESTRICT,
+  entry_type VARCHAR(25) NOT NULL,
+  days_delta NUMERIC(6, 2) NOT NULL,
+  balance_after NUMERIC(6, 2) NOT NULL,
+  reference_note TEXT,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS hr_leave_applications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  leave_type_id UUID NOT NULL REFERENCES hr_leave_types(id) ON DELETE RESTRICT,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  total_days NUMERIC(6, 2) NOT NULL,
+  is_half_day BOOLEAN NOT NULL DEFAULT FALSE,
+  reason TEXT NOT NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'PENDING',
+  approver_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  decision_reason TEXT,
+  decided_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS hr_salary_structures (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(150) NOT NULL,
+  basic_pay NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  hra NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  da NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  allowances NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  pf_deduction NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  esi_deduction NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  pt_deduction NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  tds_deduction NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS hr_employee_salary_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+  salary_structure_id UUID NOT NULL REFERENCES hr_salary_structures(id) ON DELETE RESTRICT,
+  effective_from DATE NOT NULL DEFAULT CURRENT_DATE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS hr_payroll_runs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  period_month VARCHAR(7) NOT NULL,
+  working_days INT NOT NULL DEFAULT 26,
+  status VARCHAR(25) NOT NULL DEFAULT 'DRAFT',
+  total_gross NUMERIC(14, 2) NOT NULL DEFAULT 0,
+  total_deductions NUMERIC(14, 2) NOT NULL DEFAULT 0,
+  total_net NUMERIC(14, 2) NOT NULL DEFAULT 0,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  finalized_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, period_month)
+);
+
+CREATE TABLE IF NOT EXISTS hr_payroll_records (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  payroll_run_id UUID NOT NULL REFERENCES hr_payroll_runs(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE RESTRICT,
+  working_days INT NOT NULL DEFAULT 26,
+  paid_days NUMERIC(6, 2) NOT NULL DEFAULT 26,
+  unpaid_leave_days NUMERIC(6, 2) NOT NULL DEFAULT 0,
+  gross_salary NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  total_deductions NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  net_payable NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  payment_status VARCHAR(25) NOT NULL DEFAULT 'PENDING',
+  payment_mode VARCHAR(30),
+  payment_ref VARCHAR(100),
+  paid_at TIMESTAMPTZ,
+  calculation_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
+  UNIQUE (payroll_run_id, employee_id)
+);
+
+CREATE TABLE IF NOT EXISTS hr_loans_advances (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE RESTRICT,
+  record_type VARCHAR(20) NOT NULL DEFAULT 'ADVANCE',
+  principal_amount NUMERIC(12, 2) NOT NULL,
+  monthly_deduction NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  outstanding_balance NUMERIC(12, 2) NOT NULL,
+  reason TEXT,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS hr_employee_exits (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID NOT NULL REFERENCES employees(id) ON DELETE RESTRICT,
+  resignation_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  last_working_day DATE,
+  notice_period_days INT NOT NULL DEFAULT 30,
+  settlement_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  remarks TEXT,
+  status VARCHAR(25) NOT NULL DEFAULT 'SUBMITTED',
+  approved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 async function migrate() {
