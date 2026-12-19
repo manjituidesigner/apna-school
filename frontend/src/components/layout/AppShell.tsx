@@ -274,7 +274,7 @@ export function AppShell({
           key: 'transport',
           label: 'Transport',
           icon: (c, s) => <Bus size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && isSchoolAdmin,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('transport.dashboard.view')),
         },
         {
           key: 'canteen',

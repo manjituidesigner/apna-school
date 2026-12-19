@@ -2408,6 +2408,272 @@ CREATE TABLE IF NOT EXISTS library_stock_audit_items (
   scanned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (audit_id, copy_id)
 );
+
+-- ==========================================
+-- TRANSPORT MANAGEMENT SYSTEM (PROMPT 24)
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS transport_vehicles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  vehicle_name VARCHAR(120) NOT NULL,
+  registration_number VARCHAR(50) NOT NULL,
+  vehicle_type VARCHAR(40) NOT NULL DEFAULT 'SCHOOL_BUS',
+  manufacturer VARCHAR(80),
+  model VARCHAR(80),
+  manufacturing_year INT,
+  seating_capacity INT NOT NULL DEFAULT 30,
+  permitted_capacity INT NOT NULL DEFAULT 30,
+  fuel_type VARCHAR(30) DEFAULT 'DIESEL',
+  color VARCHAR(40),
+  chassis_number VARCHAR(80),
+  engine_number VARCHAR(80),
+  current_odometer INT NOT NULL DEFAULT 0,
+  gps_device_id VARCHAR(100),
+  status VARCHAR(30) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, registration_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_transport_vehicles_status ON transport_vehicles(school_id, status);
+
+CREATE TABLE IF NOT EXISTS transport_vehicle_documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  vehicle_id UUID NOT NULL REFERENCES transport_vehicles(id) ON DELETE CASCADE,
+  document_type VARCHAR(40) NOT NULL,
+  document_number VARCHAR(100) NOT NULL,
+  issue_date DATE,
+  expiry_date DATE NOT NULL,
+  issuing_authority VARCHAR(120),
+  document_url TEXT,
+  verification_status VARCHAR(25) NOT NULL DEFAULT 'PENDING',
+  verified_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  remarks TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_transport_docs_expiry ON transport_vehicle_documents(school_id, vehicle_id, expiry_date);
+
+CREATE TABLE IF NOT EXISTS transport_staff_profiles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  employee_id UUID REFERENCES employees(id) ON DELETE SET NULL,
+  role_type VARCHAR(25) NOT NULL DEFAULT 'DRIVER',
+  full_name VARCHAR(160) NOT NULL,
+  phone VARCHAR(30),
+  license_number VARCHAR(80),
+  license_type VARCHAR(40),
+  license_issue_date DATE,
+  license_expiry_date DATE,
+  experience_years INT DEFAULT 0,
+  emergency_contact VARCHAR(30),
+  verification_status VARCHAR(25) NOT NULL DEFAULT 'PENDING',
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_transport_staff_role ON transport_staff_profiles(school_id, role_type, status);
+
+CREATE TABLE IF NOT EXISTS transport_routes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  route_name VARCHAR(150) NOT NULL,
+  route_code VARCHAR(50) NOT NULL,
+  description TEXT,
+  starting_point VARCHAR(160) NOT NULL,
+  destination VARCHAR(160) NOT NULL,
+  route_type VARCHAR(30) NOT NULL DEFAULT 'BOTH',
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  vehicle_id UUID REFERENCES transport_vehicles(id) ON DELETE SET NULL,
+  driver_id UUID REFERENCES transport_staff_profiles(id) ON DELETE SET NULL,
+  conductor_id UUID REFERENCES transport_staff_profiles(id) ON DELETE SET NULL,
+  estimated_distance_km NUMERIC(8, 2),
+  estimated_duration_min INT,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, route_code)
+);
+
+CREATE TABLE IF NOT EXISTS transport_route_stops (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  route_id UUID NOT NULL REFERENCES transport_routes(id) ON DELETE CASCADE,
+  stop_name VARCHAR(160) NOT NULL,
+  stop_code VARCHAR(50),
+  address TEXT,
+  landmark VARCHAR(160),
+  latitude NUMERIC(10, 7),
+  longitude NUMERIC(10, 7),
+  stop_sequence INT NOT NULL,
+  pickup_time VARCHAR(15),
+  drop_time VARCHAR(15),
+  monthly_fee NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  UNIQUE (route_id, stop_sequence)
+);
+
+CREATE TABLE IF NOT EXISTS student_transport_allocations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  academic_session_id UUID REFERENCES academic_sessions(id) ON DELETE SET NULL,
+  route_id UUID NOT NULL REFERENCES transport_routes(id) ON DELETE RESTRICT,
+  pickup_stop_id UUID REFERENCES transport_route_stops(id) ON DELETE SET NULL,
+  drop_stop_id UUID REFERENCES transport_route_stops(id) ON DELETE SET NULL,
+  pickup_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  drop_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  effective_start_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  effective_end_date DATE,
+  fee_structure_id UUID REFERENCES fee_structures(id) ON DELETE SET NULL,
+  monthly_charge NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  authorized_pickup_contact VARCHAR(160),
+  special_instructions TEXT,
+  status VARCHAR(25) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_transport_alloc_route ON student_transport_allocations(school_id, route_id, status);
+CREATE INDEX IF NOT EXISTS idx_transport_alloc_student ON student_transport_allocations(school_id, student_id, status);
+
+CREATE TABLE IF NOT EXISTS transport_sequences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  seq_type VARCHAR(40) NOT NULL,
+  year_num INT NOT NULL,
+  last_seq INT NOT NULL DEFAULT 0,
+  UNIQUE (school_id, seq_type, year_num)
+);
+
+CREATE TABLE IF NOT EXISTS transport_trips (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  trip_number VARCHAR(50) NOT NULL,
+  trip_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  trip_type VARCHAR(30) NOT NULL DEFAULT 'MORNING_PICKUP',
+  route_id UUID NOT NULL REFERENCES transport_routes(id) ON DELETE RESTRICT,
+  vehicle_id UUID NOT NULL REFERENCES transport_vehicles(id) ON DELETE RESTRICT,
+  driver_id UUID REFERENCES transport_staff_profiles(id) ON DELETE SET NULL,
+  conductor_id UUID REFERENCES transport_staff_profiles(id) ON DELETE SET NULL,
+  scheduled_start_time VARCHAR(15),
+  actual_start_time TIMESTAMPTZ,
+  scheduled_end_time VARCHAR(15),
+  actual_end_time TIMESTAMPTZ,
+  odometer_start INT,
+  odometer_end INT,
+  status VARCHAR(30) NOT NULL DEFAULT 'SCHEDULED',
+  remarks TEXT,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, trip_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_transport_trips_date ON transport_trips(school_id, trip_date, status);
+
+CREATE TABLE IF NOT EXISTS transport_student_attendance (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  trip_id UUID NOT NULL REFERENCES transport_trips(id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  stop_id UUID REFERENCES transport_route_stops(id) ON DELETE SET NULL,
+  status VARCHAR(25) NOT NULL DEFAULT 'SCHEDULED',
+  boarded_at TIMESTAMPTZ,
+  dropped_at TIMESTAMPTZ,
+  marked_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  correction_reason TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (trip_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS transport_vehicle_locations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  vehicle_id UUID NOT NULL REFERENCES transport_vehicles(id) ON DELETE CASCADE,
+  device_id VARCHAR(100),
+  latitude NUMERIC(10, 7) NOT NULL,
+  longitude NUMERIC(10, 7) NOT NULL,
+  speed_kmh NUMERIC(6, 2) DEFAULT 0,
+  recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, vehicle_id)
+);
+
+CREATE TABLE IF NOT EXISTS transport_location_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  vehicle_id UUID NOT NULL REFERENCES transport_vehicles(id) ON DELETE CASCADE,
+  trip_id UUID REFERENCES transport_trips(id) ON DELETE SET NULL,
+  latitude NUMERIC(10, 7) NOT NULL,
+  longitude NUMERIC(10, 7) NOT NULL,
+  speed_kmh NUMERIC(6, 2) DEFAULT 0,
+  recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS transport_maintenance_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  vehicle_id UUID NOT NULL REFERENCES transport_vehicles(id) ON DELETE CASCADE,
+  maintenance_type VARCHAR(40) NOT NULL DEFAULT 'ROUTINE_SERVICING',
+  service_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  odometer_reading INT,
+  service_provider VARCHAR(160),
+  description TEXT,
+  cost NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  next_service_date DATE,
+  roadworthy_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  recorded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS transport_fuel_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  vehicle_id UUID NOT NULL REFERENCES transport_vehicles(id) ON DELETE CASCADE,
+  fuel_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  fuel_type VARCHAR(30) NOT NULL DEFAULT 'DIESEL',
+  quantity NUMERIC(10, 2) NOT NULL,
+  price_per_unit NUMERIC(10, 2) NOT NULL,
+  total_cost NUMERIC(12, 2) NOT NULL,
+  odometer_reading INT,
+  fuel_station VARCHAR(160),
+  idempotency_key VARCHAR(120),
+  recorded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS transport_incidents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  incident_number VARCHAR(50) NOT NULL,
+  trip_id UUID REFERENCES transport_trips(id) ON DELETE SET NULL,
+  vehicle_id UUID REFERENCES transport_vehicles(id) ON DELETE SET NULL,
+  incident_time TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  location_label VARCHAR(200),
+  category VARCHAR(40) NOT NULL DEFAULT 'OTHER',
+  description TEXT NOT NULL,
+  immediate_action TEXT,
+  status VARCHAR(25) NOT NULL DEFAULT 'OPEN',
+  resolution TEXT,
+  reported_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  resolved_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, incident_number)
+);
+
+CREATE TABLE IF NOT EXISTS transport_settings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  require_valid_documents BOOLEAN NOT NULL DEFAULT TRUE,
+  require_conductor BOOLEAN NOT NULL DEFAULT FALSE,
+  allow_over_capacity BOOLEAN NOT NULL DEFAULT FALSE,
+  gps_tracking_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  notify_parents_on_boarding BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 async function migrate() {

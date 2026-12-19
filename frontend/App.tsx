@@ -27,6 +27,7 @@ import { EmployeesScreen } from './src/screens/EmployeesScreen';
 import { ExaminationsScreen } from './src/screens/ExaminationsScreen';
 import { FeesScreen } from './src/screens/FeesScreen';
 import { LibraryScreen } from './src/screens/LibraryScreen';
+import { TransportScreen } from './src/screens/TransportScreen';
 import { EmployeeWorkspaceScreen } from './src/screens/EmployeeWorkspaceScreen';
 import { GuardiansScreen } from './src/screens/GuardiansScreen';
 import { HomeworkScreen } from './src/screens/HomeworkScreen';
@@ -94,6 +95,7 @@ function MainApp() {
     'exams',
     'fees',
     'library',
+    'transport',
   ];
   const isComingSoon = !implementedTabs.includes(activeTab);
 
@@ -123,6 +125,7 @@ function MainApp() {
         {activeTab === 'exams' && <ExaminationsScreen />}
         {activeTab === 'fees' && <FeesScreen />}
         {activeTab === 'library' && <LibraryScreen />}
+        {activeTab === 'transport' && <TransportScreen />}
         {isComingSoon ? (
           <Card>
             <EmptyState

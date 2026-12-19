@@ -268,3 +268,14 @@ Every school has:
 - **Frontend (`frontend/src/screens/LibraryScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
   - Responsive Library Management workspace with 10 real KPI cards, quick accession/barcode lookup bar, Overview, Catalog & Copies (with QR/Barcode label modal), Issue & Return, Members & Policies, Reservations & Fines, Audits & CSV Exports.
 - **Current Phase:** **Phase 4 — Library Management System** Complete & Synced. Ready for **NEXT**.
+
+### 29. Transport Management System (Prompt 24)
+- **Database Schema & Migrations (`backend/src/db/migrate.js`, `prisma/schema.prisma`, `backend/src/db/bootstrap.js`):**
+  - Added 14 normalized multi-tenant transport tables: `transport_vehicles`, `transport_vehicle_documents`, `transport_staff_profiles`, `transport_routes`, `transport_route_stops`, `student_transport_allocations`, `transport_sequences`, `transport_trips`, `transport_student_attendance`, `transport_vehicle_locations`, `transport_location_events`, `transport_maintenance_logs`, `transport_fuel_logs`, `transport_incidents`, `transport_settings`.
+- **Transport Compliance & Validation Engine (`backend/src/utils/transportEngine.js`):**
+  - Seating vs. permitted capacity validation, server-side vehicle document compliance checks (RC/Insurance/Fitness/PUC), driver license expiry & verification checks, vehicle allocation capacity guards, GPS coordinate validation, boarding-before-drop state transition enforcement, and odometer-verified mileage calculation.
+- **APIs & RBAC (`backend/src/routes/transport.routes.js`, `backend/src/routes/parentTransport.routes.js`, `backend/src/constants/permissions.js`):**
+  - 33 granular `transport.*` RBAC permissions, School Transport API (`/api/v1/school/transport/*`) covering dashboard KPIs, vehicles & document verification, drivers/conductors, routes & ordered stops, transactional student allocations, compliance-gated trips, idempotent boarding/drop attendance, GPS telemetry, maintenance, fuel, incidents, and settings; plus Parent Transport API (`/api/v1/parent/transport/:studentId/status`).
+- **Frontend (`frontend/src/screens/TransportScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
+  - Responsive Transport Management workspace with 8 live KPI cards, Overview, Vehicles & Docs, Routes & Stops, Staff & Allocations, Trips & Attendance, GPS/Maintenance/Incidents & CSV Exports.
+- **Current Phase:** **Phase 4 — Transport Management System** Complete & Synced. Ready for **NEXT**.

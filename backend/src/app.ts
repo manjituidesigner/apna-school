@@ -38,6 +38,8 @@ const feesRoutes = require('./routes/fees.routes');
 const parentFeesRoutes = require('./routes/parentFees.routes');
 const libraryRoutes = require('./routes/library.routes');
 const parentLibraryRoutes = require('./routes/parentLibrary.routes');
+const transportRoutes = require('./routes/transport.routes');
+const parentTransportRoutes = require('./routes/parentTransport.routes');
 
 const app = express();
 
@@ -116,6 +118,8 @@ v1Router.use('/school/fees', feesRoutes);
 v1Router.use('/parent/fees', parentFeesRoutes);
 v1Router.use('/school/library', libraryRoutes);
 v1Router.use('/parent/library', parentLibraryRoutes);
+v1Router.use('/school/transport', transportRoutes);
+v1Router.use('/parent/transport', parentTransportRoutes);
 v1Router.use('/employee', employeeWorkspaceRoutes);
 v1Router.use('/school', employeesRoutes);
 v1Router.use('/school', classesRoutes);
@@ -149,6 +153,8 @@ app.use('/api/school/fees', feesRoutes);
 app.use('/api/parent/fees', parentFeesRoutes);
 app.use('/api/school/library', libraryRoutes);
 app.use('/api/parent/library', parentLibraryRoutes);
+app.use('/api/school/transport', transportRoutes);
+app.use('/api/parent/transport', parentTransportRoutes);
 app.use('/api/employee', employeeWorkspaceRoutes);
 app.use('/api/school', employeesRoutes);
 app.use('/api/school', classesRoutes);
