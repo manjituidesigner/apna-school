@@ -3379,3 +3379,168 @@ model CanteenRefund {
 
   @@map("canteen_refunds")
 }
+
+// ==========================================
+// COMPLAINTS & GRIEVANCE MANAGEMENT (PROMPT 26)
+// ==========================================
+
+model ComplaintCategory {
+  id                   String   @id @default(uuid()) @db.Uuid
+  schoolId             String   @db.Uuid
+  name                 String   @db.VarChar(120)
+  description          String?
+  defaultDepartmentId  String?  @db.Uuid
+  defaultPriority      String   @default("NORMAL") @db.VarChar(20)
+  slaAckHours          Int      @default(24)
+  slaResolveHours      Int      @default(168)
+  requiresConfidential Boolean  @default(false)
+  attachmentsMandatory Boolean  @default(false)
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+
+  @@unique([schoolId, name])
+  @@map("complaint_categories")
+}
+
+model ComplaintSLAConfig {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  priority          String   @db.VarChar(20)
+  acknowledgeHours  Int      @default(24)
+  resolveHours      Int      @default(168)
+  businessHoursOnly Boolean  @default(true)
+  escalationEnabled Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+
+  @@unique([schoolId, priority])
+  @@map("complaint_sla_configs")
+}
+
+model ComplaintSequence {
+  id       String @id @default(uuid()) @db.Uuid
+  schoolId String @db.Uuid
+  yearNum  Int
+  lastSeq  Int    @default(0)
+
+  @@unique([schoolId, yearNum])
+  @@map("complaint_sequences")
+}
+
+model ComplaintCase {
+  id               String    @id @default(uuid()) @db.Uuid
+  schoolId         String    @db.Uuid
+  referenceNumber  String    @db.VarChar(50)
+  title            String    @db.VarChar(255)
+  categoryId       String?   @db.Uuid
+  complaintType    String    @default("GENERAL") @db.VarChar(40)
+  description      String
+  priority         String    @default("NORMAL") @db.VarChar(20)
+  status           String    @default("SUBMITTED") @db.VarChar(30)
+  incidentDate     DateTime? @db.Date
+  incidentLocation String?   @db.VarChar(160)
+  studentId        String?   @db.Uuid
+  departmentId     String?   @db.Uuid
+  reporterUserId   String?   @db.Uuid
+  reporterName     String?   @db.VarChar(160)
+  assignedToUserId String?   @db.Uuid
+  accusedUserId    String?   @db.Uuid
+  isConfidential   Boolean   @default(false)
+  isAnonymous      Boolean   @default(false)
+  slaAckDueAt      DateTime?
+  slaResolveDueAt  DateTime?
+  slaPaused        Boolean   @default(false)
+  acknowledgedAt   DateTime?
+  resolvedAt       DateTime?
+  closedAt         DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([schoolId, referenceNumber])
+  @@index([schoolId, status, priority, createdAt(sort: Desc)])
+  @@map("complaint_cases")
+}
+
+model ComplaintAnonymousToken {
+  id          String   @id @default(uuid()) @db.Uuid
+  schoolId    String   @db.Uuid
+  complaintId String   @db.Uuid
+  tokenHash   String   @unique @db.VarChar(128)
+  isRevoked   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@map("complaint_anonymous_tokens")
+}
+
+model ComplaintStatusHistory {
+  id             String   @id @default(uuid()) @db.Uuid
+  schoolId       String   @db.Uuid
+  complaintId    String   @db.Uuid
+  previousStatus String?  @db.VarChar(30)
+  newStatus      String   @db.VarChar(30)
+  reason         String?
+  actorUserId    String?  @db.Uuid
+  createdAt      DateTime @default(now())
+
+  @@map("complaint_status_history")
+}
+
+model ComplaintAssignment {
+  id               String   @id @default(uuid()) @db.Uuid
+  schoolId         String   @db.Uuid
+  complaintId      String   @db.Uuid
+  departmentId     String?  @db.Uuid
+  assignedToUserId String?  @db.Uuid
+  assignedByUserId String?  @db.Uuid
+  reason           String?
+  createdAt        DateTime @default(now())
+
+  @@map("complaint_assignments")
+}
+
+model ComplaintMessage {
+  id           String   @id @default(uuid()) @db.Uuid
+  schoolId     String   @db.Uuid
+  complaintId  String   @db.Uuid
+  senderType   String   @default("STAFF") @db.VarChar(25)
+  senderUserId String?  @db.Uuid
+  body         String
+  createdAt    DateTime @default(now())
+
+  @@map("complaint_messages")
+}
+
+model ComplaintInternalNote {
+  id           String   @id @default(uuid()) @db.Uuid
+  schoolId     String   @db.Uuid
+  complaintId  String   @db.Uuid
+  authorUserId String?  @db.Uuid
+  note         String
+  createdAt    DateTime @default(now())
+
+  @@map("complaint_internal_notes")
+}
+
+model ComplaintResolution {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  complaintId       String   @db.Uuid
+  resolutionSummary String
+  actionTaken       String?
+  outcome           String?  @default("RESOLVED") @db.VarChar(60)
+  resolvedByUserId  String?  @db.Uuid
+  createdAt         DateTime @default(now())
+
+  @@map("complaint_resolutions")
+}
+
+model ComplaintFeedback {
+  id                String   @id @default(uuid()) @db.Uuid
+  schoolId          String   @db.Uuid
+  complaintId       String   @unique @db.Uuid
+  rating            Int
+  isResolvedConfirm Boolean  @default(true) @map("is_resolved_confirmed")
+  comments          String?
+  createdAt         DateTime @default(now())
+
+  @@map("complaint_feedback")
+}

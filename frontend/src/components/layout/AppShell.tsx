@@ -298,7 +298,7 @@ export function AppShell({
           key: 'complaints',
           label: 'Complaints',
           icon: (c, s) => <MessageSquareWarning size={s} color={c} strokeWidth={1.9} />,
-          visible: !isSuperAdmin && isSchoolAdmin,
+          visible: !isSuperAdmin && (isSchoolAdmin || hasPermission('complaint.view')),
         },
         {
           key: 'reports',

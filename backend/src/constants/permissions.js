@@ -285,6 +285,30 @@ const AVAILABLE_PERMISSIONS = [
   { key: 'canteen.reports.view', label: 'View Canteen Reports', group: 'Canteen' },
   { key: 'canteen.reports.export', label: 'Export Canteen Reports', group: 'Canteen' },
   { key: 'canteen.settings.manage', label: 'Manage Canteen Settings', group: 'Canteen' },
+
+  // Complaints & Grievance Management (Prompt 26)
+  { key: 'complaint.view', label: 'View Complaints', group: 'Complaints' },
+  { key: 'complaint.create', label: 'Submit Complaints', group: 'Complaints' },
+  { key: 'complaint.manage', label: 'Manage Complaints', group: 'Complaints' },
+  { key: 'complaint.assign', label: 'Assign Complaints', group: 'Complaints' },
+  { key: 'complaint.reassign', label: 'Reassign Complaints', group: 'Complaints' },
+  { key: 'complaint.acknowledge', label: 'Acknowledge Complaints', group: 'Complaints' },
+  { key: 'complaint.message', label: 'Message Complaint Reporters', group: 'Complaints' },
+  { key: 'complaint.internal-note', label: 'Manage Internal Investigation Notes', group: 'Complaints' },
+  { key: 'complaint.attachment.view', label: 'View Complaint Attachments', group: 'Complaints' },
+  { key: 'complaint.attachment.upload', label: 'Upload Complaint Attachments', group: 'Complaints' },
+  { key: 'complaint.sensitive.view', label: 'View Confidential Complaints', group: 'Complaints' },
+  { key: 'complaint.sensitive.manage', label: 'Manage Confidential Complaints', group: 'Complaints' },
+  { key: 'complaint.escalate', label: 'Escalate Complaints', group: 'Complaints' },
+  { key: 'complaint.resolve', label: 'Resolve Complaints', group: 'Complaints' },
+  { key: 'complaint.close', label: 'Close Complaints', group: 'Complaints' },
+  { key: 'complaint.reopen', label: 'Reopen Complaints', group: 'Complaints' },
+  { key: 'complaint.category.manage', label: 'Manage Complaint Categories', group: 'Complaints' },
+  { key: 'complaint.sla.manage', label: 'Manage Complaint SLA Rules', group: 'Complaints' },
+  { key: 'complaint.reports.view', label: 'View Complaint Reports', group: 'Complaints' },
+  { key: 'complaint.reports.export', label: 'Export Complaint Reports', group: 'Complaints' },
+  { key: 'complaint.anonymous.manage', label: 'Manage Anonymous Complaints', group: 'Complaints' },
+  { key: 'complaint.access-grant.manage', label: 'Manage Confidential Access Grants', group: 'Complaints' },
 ];
 
 const SYSTEM_ROLE_SLUGS = {

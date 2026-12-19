@@ -290,3 +290,14 @@ Every school has:
 - **Frontend (`frontend/src/screens/CanteenScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
   - Responsive Canteen & Food Management workspace with 10 real KPI cards, QR meal verification bar, Overview, Food & Menus, Orders & Kitchen, Members/Plans/QR, Inventory, Food Safety/Wastage & CSV Exports.
 - **Current Phase:** **Phase 4 — Canteen & Food Management System** Complete & Synced. Ready for **NEXT**.
+
+### 31. Complaints & Grievance Management System (Prompt 26)
+- **Database Schema & Migrations (`backend/src/db/migrate.js`, `prisma/schema.prisma`, `backend/src/db/bootstrap.js`):**
+  - Added 11 normalized multi-tenant complaint tables: `complaint_categories`, `complaint_sla_configs`, `complaint_sequences`, `complaint_cases`, `complaint_anonymous_tokens` (SHA-256 hash only), `complaint_status_history`, `complaint_assignments`, `complaint_messages`, `complaint_internal_notes`, `complaint_resolutions`, `complaint_feedback`.
+- **Workflow, SLA & Security Engine (`backend/src/utils/complaintsEngine.js`):**
+  - Server-enforced status transition state machine (`VALID_TRANSITIONS`), mandatory reason checks for `REJECTED` / `REOPENED` / `ESCALATED`, conflict-of-interest protection blocking accused users, confidential case visibility checks (`complaint.sensitive.view`), holiday-aware SLA due-date calculation, and SHA-256 anonymous token hashing.
+- **APIs & RBAC (`backend/src/routes/complaints.routes.js`, `backend/src/routes/publicComplaints.routes.js`, `backend/src/routes/parentComplaints.routes.js`, `backend/src/constants/permissions.js`):**
+  - 22 granular `complaint.*` RBAC permissions, School Complaints API (`/api/v1/school/complaints/*`) with strictly separated reporter messages and internal investigation notes, Public Anonymous Submission & Verification API (`/api/v1/public/complaints/*`), and Guardian-verified Parent Complaints API (`/api/v1/parent/complaints/*`).
+- **Frontend (`frontend/src/screens/ComplaintsScreen.tsx`, `AppShell.tsx`, `App.tsx`):**
+  - Responsive Complaints & Grievance workspace with 8 real KPI cards, SLA compliance metrics, Overview, Complaint Directory, Case Details (with separate Reporter Messages & Internal Notes), Categories & SLA, Anonymous Tracker, and CSV Export.
+- **Current Phase:** **Phase 4 — Complaints & Grievance Management System** Complete & Synced. Ready for **NEXT**.

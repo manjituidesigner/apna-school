@@ -2967,6 +2967,150 @@ CREATE TABLE IF NOT EXISTS canteen_refunds (
   processed_by UUID REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- ==========================================
+-- COMPLAINTS & GRIEVANCE MANAGEMENT (PROMPT 26)
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS complaint_categories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  name VARCHAR(120) NOT NULL,
+  description TEXT,
+  default_department_id UUID REFERENCES departments(id) ON DELETE SET NULL,
+  default_priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+  sla_ack_hours INT NOT NULL DEFAULT 24,
+  sla_resolve_hours INT NOT NULL DEFAULT 168,
+  requires_confidential BOOLEAN NOT NULL DEFAULT FALSE,
+  attachments_mandatory BOOLEAN NOT NULL DEFAULT FALSE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS complaint_sla_configs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  priority VARCHAR(20) NOT NULL,
+  acknowledge_hours INT NOT NULL DEFAULT 24,
+  resolve_hours INT NOT NULL DEFAULT 168,
+  business_hours_only BOOLEAN NOT NULL DEFAULT TRUE,
+  escalation_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, priority)
+);
+
+CREATE TABLE IF NOT EXISTS complaint_sequences (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  year_num INT NOT NULL,
+  last_seq INT NOT NULL DEFAULT 0,
+  UNIQUE (school_id, year_num)
+);
+
+CREATE TABLE IF NOT EXISTS complaint_cases (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  reference_number VARCHAR(50) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  category_id UUID REFERENCES complaint_categories(id) ON DELETE SET NULL,
+  complaint_type VARCHAR(40) NOT NULL DEFAULT 'GENERAL',
+  description TEXT NOT NULL,
+  priority VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+  status VARCHAR(30) NOT NULL DEFAULT 'SUBMITTED',
+  incident_date DATE,
+  incident_location VARCHAR(160),
+  student_id UUID REFERENCES students(id) ON DELETE SET NULL,
+  department_id UUID REFERENCES departments(id) ON DELETE SET NULL,
+  reporter_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  reporter_name VARCHAR(160),
+  assigned_to_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  accused_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  is_confidential BOOLEAN NOT NULL DEFAULT FALSE,
+  is_anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+  sla_ack_due_at TIMESTAMPTZ,
+  sla_resolve_due_at TIMESTAMPTZ,
+  sla_paused BOOLEAN NOT NULL DEFAULT FALSE,
+  acknowledged_at TIMESTAMPTZ,
+  resolved_at TIMESTAMPTZ,
+  closed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (school_id, reference_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_complaint_cases_school_status ON complaint_cases(school_id, status, priority, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS complaint_anonymous_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  complaint_id UUID NOT NULL REFERENCES complaint_cases(id) ON DELETE CASCADE,
+  token_hash VARCHAR(128) NOT NULL UNIQUE,
+  is_revoked BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS complaint_status_history (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  complaint_id UUID NOT NULL REFERENCES complaint_cases(id) ON DELETE CASCADE,
+  previous_status VARCHAR(30),
+  new_status VARCHAR(30) NOT NULL,
+  reason TEXT,
+  actor_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS complaint_assignments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  complaint_id UUID NOT NULL REFERENCES complaint_cases(id) ON DELETE CASCADE,
+  department_id UUID REFERENCES departments(id) ON DELETE SET NULL,
+  assigned_to_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  assigned_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS complaint_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  complaint_id UUID NOT NULL REFERENCES complaint_cases(id) ON DELETE CASCADE,
+  sender_type VARCHAR(25) NOT NULL DEFAULT 'STAFF',
+  sender_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  body TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS complaint_internal_notes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  complaint_id UUID NOT NULL REFERENCES complaint_cases(id) ON DELETE CASCADE,
+  author_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  note TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS complaint_resolutions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  complaint_id UUID NOT NULL REFERENCES complaint_cases(id) ON DELETE CASCADE,
+  resolution_summary TEXT NOT NULL,
+  action_taken TEXT,
+  outcome VARCHAR(60) DEFAULT 'RESOLVED',
+  resolved_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS complaint_feedback (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  school_id UUID NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  complaint_id UUID NOT NULL UNIQUE REFERENCES complaint_cases(id) ON DELETE CASCADE,
+  rating INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  is_resolved_confirmed BOOLEAN NOT NULL DEFAULT TRUE,
+  comments TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;
 
 async function migrate() {
